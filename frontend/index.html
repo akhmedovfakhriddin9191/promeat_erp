@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROMEAT ERP - Kolbasa Zavodi & 1C Integratsiya</title>
+    <link rel="stylesheet" href="/css/style.css?v=2.5">
+    <link rel="icon" type="image/png" href="/img/promeat_logo.png">
+
+    <!-- PWA & Android Meta Tags -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#1e293b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PromeatERP">
+    <link rel="apple-touch-icon" href="/img/icon-192.png">
+
+    <!-- Yandex Maps JavaScript API v2.1 -->
+    <script src="https://api-maps.yandex.ru/2.1/?lang=uz_UZ" type="text/javascript"></script>
+</head>
+<body>
+
+    <!-- Android / PWA O'rnatish Taklifi Banneri -->
+    <div id="pwa-install-banner" style="display: none; background: linear-gradient(90deg, #1e3a8a 0%, #0284c7 100%); color: #fff; padding: 10px 16px; align-items: center; justify-content: space-between; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 1000; position: sticky; top: 0;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <img src="/img/icon-192.png" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.3);">
+            <div>
+                <div style="font-weight: 700; font-size: 13px;">📲 PROMEAT ERP - Android ilovasi</div>
+                <div style="font-size: 11px; opacity: 0.9;">Telefoningizga ilova sifatida o'rnating (To'liq ekran, GPS va tezkor)</div>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="btn-primary" onclick="triggerPwaInstall()" style="background: #fff; color: #0369a1; font-weight: 700; border: none; padding: 6px 14px; font-size: 12px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); cursor: pointer;">
+                ⬇️ O'rnatish
+            </button>
+            <button type="button" onclick="dismissPwaBanner()" style="background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 4px 8px;">✕</button>
+        </div>
+    </div>
+
+    <!-- Yuqori panel (Header) -->
+    <header class="top-header">
+        <div class="header-left">
+            <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="toggleMobileSidebar()" style="display: none; background: none; border: none; font-size: 22px; color: #fff; cursor: pointer; padding: 4px 8px; margin-right: 6px;">☰</button>
+            <div class="brand-badge" onclick="switchView('news')" style="cursor: pointer;" title="Bosh sahifa">
+                <img src="/img/promeat_logo.png" alt="PROMEAT" class="brand-logo-img">
+                <span class="brand-logo-text">PROMEAT</span>
+                <span style="font-size: 10px; color: var(--erp-accent-cyan); font-weight: 800; background: rgba(56, 189, 248, 0.15); padding: 1px 5px; border-radius: 4px;">ERP 2.0</span>
+            </div>
+        </div>
+
+        <div class="header-center" style="display: flex; align-items: center; gap: 10px;">
+            <!-- Server Real-Time Aloqa Indikatori -->
+            <div class="server-live-pill online" id="server-live-pill" onclick="openServerConfigModal()" title="Server bilan jonli aloqa holati. Sozlamalarni ko'rish uchun bosing">
+                <span class="server-live-dot" id="server-live-dot"></span>
+                <span class="server-live-label" id="server-live-label">Server: Online</span>
+            </div>
+
+            <!-- 1C Aloqa Indikatori (Faqat Yashil va Qizil) -->
+            <div class="c1-indicator-pill online" id="c1-header-pill" onclick="switchView('c1')" title="1C aloqa holati: Yashil (Online) / Qizil (Offline). Bosilganda 1C bo'limiga o'tadi">
+                <span class="c1-indicator-dot online" id="c1-header-dot"></span>
+                <span class="c1-indicator-label">1C</span>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <!-- Mavzu tanlagich: Faqat Тёмный va Светлый (Cyber olib tashlandi) -->
+            <div class="theme-selector" id="theme-selector" title="Интерфейс мавзуси / Тема интерфейса">
+                <button class="theme-btn active" id="btn-theme-dark-stealth" onclick="setAppTheme('dark-stealth')">🌙 Тёмный</button>
+                <button class="theme-btn" id="btn-theme-light" onclick="setAppTheme('light')">☀️ Светлый</button>
+            </div>
+            <div class="header-link" onclick="switchView('orders')" style="font-weight: 600;">📦 WorkFlow</div>
+            <div class="lang-selector">
+                <span class="lang-btn" data-lang="ru">РУС</span>
+                <span class="lang-btn" data-lang="uz_cyr">УЗБ</span>
+                <span class="lang-btn active" data-lang="uz_lat">O'ZB</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Faqat ko'rish rejimi ogohlantiruvchi paneli -->
+    <div id="read-only-banner" class="read-only-banner">
+        <span>🔒 <strong>Faqat ko'rish rejimi (Auditor / Kuzatuvchi):</strong> Sizda ma'lumotlarni o'zgartirish, yangi buyurtma yoki kirim kiritish huquqi cheklangan.</span>
+        <button class="doc-btn" onclick="openLoginModal()" style="padding: 2px 10px; font-size: 11px; font-weight: 700; border-color: #f59e0b; color: #fbbf24; background: #1a1e2a;">Boshqa xodim (To'liq huquq) sifatida kirish</button>
+    </div>
+
+    <!-- Asosiy ishchi maydon -->
+    <div class="main-wrapper">
+
+        <!-- Chap yon menyu (Sidebar) -->
+        <aside class="sidebar">
+            <div class="sidebar-nav-scroll">
+                <div class="menu-category-title">SAVDO VA DISPETCHERLIK</div>
+                <button class="sidebar-btn" data-view="routes" data-i18n="menu_routes">Yo'nalish va Xarita</button>
+                <button class="sidebar-btn" data-view="routes-manage" id="btn-menu-routes-manage" data-i18n="menu_routes_manage" style="border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.06);">📋 Marshrutlarni boshqarish</button>
+                <button class="sidebar-btn" data-view="products" data-i18n="menu_products">Mahsulotlar</button>
+                <button class="sidebar-btn" data-view="customers" data-i18n="menu_customers">👥 Buyurtmachilar</button>
+                <button class="sidebar-btn" data-view="orders" data-i18n="menu_orders">📤 Расходная накладная</button>
+                <button class="sidebar-btn" data-view="orders-edit" data-i18n="menu_orders_edit">
+                    ✏️ Расходная накладная (Tahrirda) <span class="badge-pill">1</span>
+                </button>
+
+                <div class="menu-category-title" style="margin-top: 10px;">OMBOR VA TA'MINOT</div>
+                <button class="sidebar-btn" data-view="stock" data-i18n="menu_stock">Ombor</button>
+                <button class="sidebar-btn" data-view="quantity" data-i18n="menu_quantity">Mahsulot miqdori</button>
+                <button class="sidebar-btn" data-view="suppliers" data-i18n="menu_suppliers">
+                    Ta'minlovchilar & Qarz
+                </button>
+
+                <div class="menu-category-title" style="margin-top: 10px;">1C VA TAHLIL</div>
+                <button class="sidebar-btn" data-view="c1" data-i18n="menu_c1" style="border-color: rgba(245, 158, 11, 0.4);">
+                    🔄 1C bilan almashinuv
+                </button>
+                <button class="sidebar-btn" data-view="c1-logs" data-i18n="menu_c1_logs" style="border-color: rgba(56, 189, 248, 0.35);">
+                    📋 1C Jurnali (Tarix)
+                </button>
+                <button class="sidebar-btn" data-view="realization" data-i18n="menu_realization">Realizatsiya hisoboti</button>
+                <button class="sidebar-btn" data-view="reports" data-i18n="menu_reports">Hisobot</button>
+
+                <!-- EXPORT MENYUSI (Hisobot knopkasidan keyin) -->
+                <div class="sidebar-export-menu-container open" id="sidebar-export-menu-container">
+                    <button class="sidebar-btn sidebar-btn-export" id="btn-sidebar-export" data-view="export" onclick="toggleSidebarExportMenu(event)">
+                        <span style="display: flex; align-items: center; gap: 8px;">
+                            <span>📤</span> <strong data-i18n="menu_export">Export</strong>
+                        </span>
+                        <span class="export-chevron" id="export-chevron">▾</span>
+                    </button>
+                    <div class="sidebar-export-subitems" id="sidebar-export-subitems">
+                        <button class="export-sub-btn" onclick="exportCurrentViewToWord()" title="Joriy sahifani Word formatida yuklab olish">
+                            <span>📄 Word</span>
+                        </button>
+                        <button class="export-sub-btn" onclick="exportCurrentTableToExcel()" title="Joriy jadvalni Excel formatida yuklab olish">
+                            <span>📊 Excel</span>
+                        </button>
+                        <button class="export-sub-btn" onclick="exportCurrentTableToTxt()" title="Joriy jadvalni TXT matn faylida yuklab olish">
+                            <span>📝 TXT</span>
+                        </button>
+                        <button class="export-sub-btn" onclick="openTemplatesModal()" title="Hujjat andozalari va shablonlari">
+                            <span>📑 Shablonlar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="menu-category-title" style="margin-top: 10px;">XAVFSIZLIK VA XODIMLAR</div>
+                <button class="sidebar-btn" data-view="users" id="btn-menu-users" data-i18n="menu_users" style="border-color: #f59e0b; color: #fbbf24; font-weight: bold; background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(180, 83, 9, 0.2) 100%);">
+                    👥 Foydalanuvchilar (Xodimlar)
+                </button>
+
+                <button class="sidebar-btn" data-view="news" style="margin-top: 10px;">📰 Новости системы</button>
+
+                <!-- Windows & Android Dasturlari Bloki -->
+                <div style="margin-top: 14px; padding: 10px 12px; background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(59, 130, 246, 0.4); border-radius: 8px;">
+                    <div style="font-size: 11.5px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+                        <span>📱 Mobil & Kompyuter Ilovalari:</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 5px;">
+                        <button type="button" onclick="triggerPwaInstall()" class="btn-primary" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; padding: 6px 8px; border-radius: 5px; font-weight: 600; border: none; cursor: pointer;">
+                            <span>📱 Android ilovani o'rnatish</span>
+                        </button>
+                        <a href="/downloads/Setup_PromeatERP_v2.0.exe" download class="btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; font-size: 11px; padding: 6px 8px; border-radius: 5px; font-weight: 600;">
+                            <span>💻 Windows o'rnatish (.exe)</span>
+                        </a>
+                        <a href="/downloads/PromeatERP_v2.0_Windows_Portable.zip" download class="btn-secondary" style="display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; font-size: 10.5px; padding: 5px 8px; border-radius: 5px; color: #cbd5e1;">
+                            <span>📦 Portativ ZIP (.zip)</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ekranning chap taraf pastki qismidagi Foydalanuvchi (Droptag) menyusi -->
+            <div class="sidebar-user-footer">
+                <div class="sidebar-user-droptag" id="sidebar-user-droptag" onclick="toggleSidebarUserMenu(event)" title="Foydalanuvchi menyusi">
+                    <div class="user-avatar-circle">👤</div>
+                    <div class="user-name-wrapper">
+                        <div class="user-name-text" id="current-user-name">Иргашев Алишер Х.</div>
+                    </div>
+                    <div class="droptag-chevron" id="user-menu-chevron">▾</div>
+                </div>
+
+                <!-- Ochiluvchi Foydalanuvchi menyusi (Huquqlar ko'rsatilmaydi) -->
+                <div class="sidebar-user-dropdown-menu" id="sidebar-user-dropdown-menu">
+                    <div class="dropdown-user-header">
+                        <div class="dropdown-full-name" id="dropdown-user-fullname">Иргашев Алишер Х.</div>
+                        <div class="dropdown-user-username" id="dropdown-user-username">@irgashev.a</div>
+                    </div>
+                    <div class="dropdown-divider"></div>
+                    <a href="/downloads/Setup_PromeatERP_v2.0.exe" download class="dropdown-item-btn" style="text-decoration: none; color: inherit;">
+                        <span class="item-icon">💻</span>
+                        <span>Windows o'rnatish fayli (.exe)</span>
+                    </a>
+                    <a href="/downloads/PromeatERP_v2.0_Windows_Portable.zip" download class="dropdown-item-btn" style="text-decoration: none; color: inherit;">
+                        <span class="item-icon">📦</span>
+                        <span>Portativ ZIP arxiv (.zip)</span>
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" class="dropdown-item-btn" onclick="openChangePasswordModal(); closeSidebarUserMenu();">
+                        <span class="item-icon">🔑</span>
+                        <span data-i18n="changePassword">Сменить пароль</span>
+                    </button>
+                    <button type="button" class="dropdown-item-btn" onclick="openLoginModal(); closeSidebarUserMenu();">
+                        <span class="item-icon">👥</span>
+                        <span data-i18n="switchUser">Сменить пользователя</span>
+                    </button>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" class="dropdown-item-btn text-danger" onclick="logoutUser(); closeSidebarUserMenu();">
+                        <span class="item-icon">🚪</span>
+                        <span data-i18n="exit">Выход</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Asosiy kontent maydoni -->
+        <main class="content-area">
+
+            <!-- 0. Bosh sahifa: Новости системы & KPI Dashboard -->
+            <section id="view-news" class="view-section active">
+                <div class="view-header">
+                    <div class="view-title">📰 Tizim xabarlari va Asosiy ko'rsatkichlar</div>
+                    <div class="view-actions">
+                        <button class="btn-sync write-action" onclick="syncAllWith1C(this)">
+                            <span class="sync-icon">🔄</span> 1C Umumiy sinxronizatsiya
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Kartalari -->
+                <div class="metrics-row">
+                    <div class="metric-card stock-card">
+                        <div class="metric-title" data-i18n="totalStockValue">Ombordagi tovarlar qiymati</div>
+                        <div class="metric-value" id="kpi-stock-val">0 so'm</div>
+                        <div class="metric-subtitle">Tannarx bo'yicha jami qoldiq</div>
+                    </div>
+                    <div class="metric-card debt-card">
+                        <div class="metric-title" data-i18n="totalSupplierDebt">Ta'minlovchilarga qarzdorlik</div>
+                        <div class="metric-value" id="kpi-debt-val" style="color: #c53030;">0 so'm</div>
+                        <div class="metric-subtitle">Jami to'lanishi kerak bo'lgan qarz</div>
+                    </div>
+                    <div class="metric-card sales-card">
+                        <div class="metric-title" data-i18n="totalSales">Jami sotuv (realizatsiya)</div>
+                        <div class="metric-value" id="kpi-sales-val">0 so'm</div>
+                        <div class="metric-subtitle">Buyurtmalar summasi</div>
+                    </div>
+                    <div class="metric-card orders-card">
+                        <div class="metric-title" data-i18n="totalOrders">Buyurtmalar soni</div>
+                        <div class="metric-value" id="kpi-orders-count">0 ta</div>
+                        <div class="metric-subtitle">Barcha savdo agentlari bo'yicha</div>
+                    </div>
+                </div>
+
+                <!-- Qisman qaytarilgan marshrutlar va Haydovchi izohlari bloki (Dashboard) -->
+                <div class="dashboard-partial-returns-card" id="dashboard-partial-returns-card" style="margin-bottom: 24px;">
+                    <div style="background: linear-gradient(90deg, #7c2d12 0%, #1e293b 100%); color: #fff; padding: 12px 18px; border-radius: 8px 8px 0 0; display: flex; align-items: center; justify-content: space-between; border-left: 5px solid #f97316; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
+                        <div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14.5px;">
+                            <span style="font-size: 18px;">⚠️</span>
+                            <span>Qisman qaytarilgan marshrutlar va haydovchi izohlari</span>
+                            <span id="dashboard-partial-count" class="badge" style="background: #f97316; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 700;">0 ta</span>
+                        </div>
+                        <button class="btn-secondary" style="font-size: 11.5px; padding: 4px 10px; background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.2); display: inline-flex; align-items: center; gap: 4px;" onclick="loadDashboard()">
+                            <span>🔄</span> Yangilash
+                        </button>
+                    </div>
+                    <div id="dashboard-partial-returns-list" style="background: var(--erp-card-bg, #1e293b); border: 1px solid rgba(249,115,22,0.3); border-top: none; border-radius: 0 0 8px 8px; padding: 15px;">
+                        <div style="text-align: center; color: #94a3b8; padding: 10px; font-size: 13px;">Yuklanmoqda...</div>
+                    </div>
+                </div>
+
+                <!-- Asosiy axborot va Новости системы bloki -->
+                <div class="news-container">
+                    <div class="news-group-header">
+                        <span>[ Новости системы ]</span>
+                    </div>
+
+                    <div class="news-item">
+                        <div class="news-date">26.11.2026 14:28:00</div>
+                        <div class="news-divider"></div>
+                        <div class="news-content">
+                            Уважаемые сотрудники PROMEAT! Завтра на предприятии (завод Хасанбай) будет проведен "субботник". Явка обязательна.
+                        </div>
+                    </div>
+
+                    <div class="news-item">
+                        <div class="news-date">26.11.2026 14:15:00</div>
+                        <div class="news-divider"></div>
+                        <div class="news-content">
+                            Уважаемые сотрудники! С сегодняшнего дня запускается единая система контроля движения готовой продукции PROMEAT, взаиморасчетов с поставщиками мяса и выгрузки в 1С.
+                        </div>
+                    </div>
+
+                    <div class="news-item">
+                        <div class="news-date">03.09.2026 09:00:00</div>
+                        <div class="news-divider"></div>
+                        <div class="news-content">
+                            <strong>PROMEAT yangi mahsulotlari:</strong> "Сервелат Элит RM", "Сосиски Телячьи Халяль" va "Отборный Казы" savdoga chiqarildi. Ombordagi partiyalar soni 1C bilan to'liq sinxronlandi.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1. Mahsulotlar -->
+            <section id="view-products" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">📦 Mahsulotlar (Katalog va narxlar)</div>
+                    <div class="view-actions">
+                        <button class="btn-primary write-action" onclick="openModal('modal-product')">+ Yangi tovar</button>
+                        <button class="btn-secondary" onclick="exportCurrentTableToExcel('Tovarlar.xls')">📊 Excelga olish</button>
+                    </div>
+                </div>
+
+                <div class="filter-bar">
+                    <input type="text" id="products-search-input" class="search-input" placeholder="🔍 Tovar nomi yoki shtrixkod bo'yicha qidiruv...">
+                    <button class="btn-secondary" onclick="loadProducts()">Yangilash</button>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>1C Kodi</th>
+                                <th>Shtrix-kod</th>
+                                <th>Mahsulot Nomi</th>
+                                <th>Kategoriya</th>
+                                <th>Birlik</th>
+                                <th>Valyuta</th>
+                                <th>Tannarx (Kirim)</th>
+                                <th>Sotuv Narxi</th>
+                                <th>Ulgurji Narx</th>
+                                <th>Jami Qoldiq</th>
+                                <th>Holati</th>
+                                <th class="col-actions">Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-table-body">
+                            <!-- JS orqali to'ldiriladi -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Buyurtmachilar (Mijozlar) -->
+            <section id="view-customers" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">👥 Buyurtmachilar (Mijozlar va Savdo Nuqtalari)</div>
+                    <div class="view-actions">
+                        <button class="btn-success write-action" onclick="openNewCustomerLocationModal()">+ Yangi buyurtmachi qo'shish</button>
+                        <button class="btn-secondary" onclick="exportCurrentTableToExcel('Buyurtmachilar.xls')">📊 Excelga olish</button>
+                        <button class="btn-secondary" onclick="loadCustomersView()">🔄 Yangilash</button>
+                    </div>
+                </div>
+
+                <!-- KPI / Statistika qatori -->
+                <div class="metrics-row" style="margin-bottom: 12px;">
+                    <div class="metric-card sales-card">
+                        <div class="metric-title">Jami Buyurtmachilar (Do'konlar)</div>
+                        <div class="metric-value" id="cust-stat-total-count">0 ta</div>
+                    </div>
+                    <div class="metric-card debt-card">
+                        <div class="metric-title">Jami Qarzdorlik Salldosi</div>
+                        <div class="metric-value" id="cust-stat-total-debt">0 so'm</div>
+                    </div>
+                    <div class="metric-card orders-card">
+                        <div class="metric-title">Qarzdor Buyurtmachilar Soni</div>
+                        <div class="metric-value" id="cust-stat-debtor-count">0 ta</div>
+                    </div>
+                </div>
+
+                <!-- Qidiruv va Filter satri -->
+                <div class="filter-bar" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <input type="text" id="customers-search-input" class="search-input" style="flex: 1; min-width: 220px;" placeholder="🔍 Buyurtmachi nomi, telefon, INN yoki manzil bo'yicha qidiruv..." oninput="filterCustomersTable()">
+                    <select id="customers-route-filter" class="form-control" style="width: 230px;" onchange="filterCustomersTable()">
+                        <option value="all">🌐 Barcha yo'nalishlar</option>
+                    </select>
+                    <select id="customers-debt-filter" class="form-control" style="width: 180px;" onchange="filterCustomersTable()">
+                        <option value="all">Barcha hisoblar</option>
+                        <option value="debt">Qarzi borlar (> 0)</option>
+                        <option value="nodebt">Qarzi yo'qlar (0 so'm)</option>
+                    </select>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Buyurtmachi (Do'kon / Xaridor)</th>
+                                <th>INN</th>
+                                <th>Telefon</th>
+                                <th>Manzil</th>
+                                <th>Biriktirilgan Yo'nalish</th>
+                                <th>GPS Koordinata</th>
+                                <th>Qarzdorlik Balansi</th>
+                                <th class="col-actions">Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customers-table-body">
+                            <!-- JS orqali to'ldiriladi -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 2. Ombor (Sklad) -->
+            <section id="view-stock" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">🏢 Ombor (Qoldiqlar balansi)</div>
+                    <div class="view-actions">
+                        <button class="btn-success write-action" onclick="openNewInvoiceModal()">📥 Kirim nakladnoy (Ta'minlovchidan)</button>
+                        <button class="btn-primary write-action" onclick="openNewOrderModal()">📤 Sotuv buyurtmasi</button>
+                        <button class="btn-secondary" onclick="window.location.href='/api/1c/export/excel/stock'">📊 1C Excel qoldiqlar</button>
+                    </div>
+                </div>
+
+                <div class="filter-bar">
+                    <input type="text" id="stock-search-input" class="search-input" placeholder="🔍 Ombordagi tovarlarni qidirish...">
+                    <button class="btn-secondary" onclick="loadStock()">Yangilash</button>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>1C Kodi</th>
+                                <th>Tovar Nomi</th>
+                                <th>Kategoriya</th>
+                                <th>Ombor Nomi</th>
+                                <th>Qoldiq Soni</th>
+                                <th>Tannarx</th>
+                                <th>Jami Tannarx Summasi</th>
+                                <th>Sotuv Qiymati</th>
+                                <th>Holat</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stock-table-body">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 3. Ta'minlovchilar va Qarzdorlik -->
+            <section id="view-suppliers" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">🤝 Ta'minlovchilar va Qarzdorlik Nazorati (Взаиморасчеты)</div>
+                    <div class="view-actions">
+                        <button class="btn-success write-action" onclick="openNewInvoiceModal()">+ Kirim hujjati</button>
+                        <button class="btn-primary write-action" onclick="openModal('modal-supplier')">+ Yangi ta'minlovchi</button>
+                        <button class="btn-secondary write-action" onclick="exportSuppliersTo1C()">🔄 1C ga qarzlar XML</button>
+                        <button class="btn-secondary" onclick="window.location.href='/api/1c/export/excel/debts'">📊 Excel hisobot</button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>1C Kodi</th>
+                                <th>Ta'minlovchi Nomi</th>
+                                <th>Telefon</th>
+                                <th>Kontakt Shaxs</th>
+                                <th>INN</th>
+                                <th>Jami Kirim Summasi</th>
+                                <th>To'langan Summa</th>
+                                <th>Joriy Qarz (Saldo)</th>
+                                <th>Hisob Holati</th>
+                                <th class="col-actions">Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="suppliers-table-body">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 4. Расходная накладная (Chiqim / Sotuv) -->
+            <section id="view-orders" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">📄 Расходная накладная (Sotuv / Chiqim hujjati)</div>
+                    <div class="view-actions">
+                        <button class="btn-primary write-action" onclick="openNewOrderModal()">+ Yangi Расходная накладная</button>
+                        <button class="btn-sync write-action" id="btn-orders-sync" onclick="syncAllWith1C(this)" title="1C bilan to'liq sinxronlash (qoldiq, narx, qarz va yangi buyurtmalar)">
+                            <span class="sync-icon">🔄</span> Umumiy sinxronizatsiya
+                        </button>
+                        <button class="btn-secondary" onclick="loadOrders()">Yangilash</button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Расходная накладная №</th>
+                                <th>Sana</th>
+                                <th>Xaridor (Do'kon)</th>
+                                <th>Savdo Agenti</th>
+                                <th>Umumiy Summa</th>
+                                <th>To'lov Turi</th>
+                                <th>Holat</th>
+                                <th>Tarkibi</th>
+                                <th class="col-actions">Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-table-body">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 5. Tahrirdagi Расходная накладная -->
+            <section id="view-orders-edit" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">✏️ Расходная накладная (Tahrirda / O'zgartirish kutilayotgan)</div>
+                    <div class="view-actions">
+                        <button class="btn-secondary" onclick="loadOrders('editing')">Yangilash</button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Buyurtma №</th>
+                                <th>Sana</th>
+                                <th>Xaridor</th>
+                                <th>Agent</th>
+                                <th>Summa</th>
+                                <th>To'lov</th>
+                                <th>Holat</th>
+                                <th>Tarkibi</th>
+                                <th class="col-actions">Tasdiqlash</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-edit-table-body">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 6. 1C Integratsiya Markazi -->
+            <section id="view-c1" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">🔄 1C bilan almashinuv (1C:Korxona integratsiyasi)</div>
+                    <div class="view-actions">
+                        <button class="btn-sync write-action" onclick="syncAllWith1C(this)" style="font-weight: 800;">
+                            <span class="sync-icon">🔄</span> Umumiy sinxronizatsiya
+                        </button>
+                        <button class="btn-success write-action" onclick="triggerAutoSyncNow()">⚡ Avtomat Sinxronlash</button>
+                        <button class="btn-secondary write-action" onclick="exportOrdersTo1C()">1C XML Buyurtmalar</button>
+                    </div>
+                </div>
+
+                <!-- AVTOMATIK SINXRONIZATSIYA BLOKI (AUTO-SYNC LIVE PANEL) -->
+                <div class="c1-card c1-status-card" style="margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--erp-border-subtle); padding-bottom: 10px; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+                        <div style="font-size: 14px; font-weight: 800; color: #fbbf24; display: flex; align-items: center; gap: 8px;">
+                            <span id="c1-conn-indicator" style="display:inline-block; width:12px; height:12px; background:#10b981; border-radius:50%; box-shadow: 0 0 10px #10b981;"></span>
+                            1C Aloqa Holati va Baza Yangiligi
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <span id="auto-sync-badge" class="badge badge-success">🟢 1C Bilan Aloqa Mavjud (Online)</span>
+                            <button class="btn-primary" onclick="refresh1CConnectionNow()" style="padding: 4px 10px; font-size: 11.5px;">🔄 Aloqani tekshirish</button>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; font-size: 12px;">
+                        <div class="c1-mini-stat">
+                            <div style="color: var(--erp-text-muted); font-size: 11px; margin-bottom: 2px;">Tizim holati:</div>
+                            <strong style="color: #34d399;" id="c1-system-status">● 100% Mustaqil ishlamoqda</strong>
+                        </div>
+                        <div class="c1-mini-stat">
+                            <div style="color: var(--erp-text-muted); font-size: 11px; margin-bottom: 2px;">Navbatdagi buyurtmalar:</div>
+                            <strong id="auto-sync-pending-count" style="color: #fbbf24;">0 ta to'plandi</strong>
+                        </div>
+                        <div class="c1-mini-stat">
+                            <div style="color: var(--erp-text-muted); font-size: 11px; margin-bottom: 2px;">Ma'lumotlar bazasi:</div>
+                            <strong style="color: var(--erp-accent-cyan);">Lokal DB + 1C Replikatsiya</strong>
+                        </div>
+                        <div class="c1-mini-stat">
+                            <div style="color: var(--erp-text-muted); font-size: 11px; margin-bottom: 2px;">Maqsadli 1C Server:</div>
+                            <strong id="c1-target-server-label" style="color: #cbd5e1;">http://localhost:8080/api/mock-1c</strong>
+                        </div>
+                        <div class="c1-mini-stat">
+                            <div style="color: var(--erp-text-muted); font-size: 11px; margin-bottom: 2px;">Baza yangiligi (Oxirgi sinxron):</div>
+                            <strong id="view-c1-last-sync-time" style="color: #38bdf8;">Tekshirilmoqda...</strong>
+                            <div id="view-c1-last-sync-rel" style="font-size: 10.5px; color: #94a3b8; margin-top: 1px;">-</div>
+                        </div>
+                        <div class="c1-mini-stat">
+                            <div style="color: var(--erp-text-muted); font-size: 11px; margin-bottom: 2px;">1C Aloqa tezligi (Ping):</div>
+                            <strong id="view-c1-latency" style="color: #34d399;">-- ms</strong>
+                        </div>
+                    </div>
+                    <div style="margin-top: 12px; font-size: 11.5px; color: #fde68a; line-height: 1.5; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); padding: 9px 14px; border-radius: 5px;">
+                        🛡️ <strong>Avtonom xavfsizlik:</strong> 1C bilan tarmoq uzilsa ham, tovarlar qoldig'i, sotuv va buyurtmalar to'xtovsiz ishlayveradi. Buyurtmalar xavfsiz navbatda turadi va 1C tarmog'iga ulanishingiz bilan avtomatik ravishda 1C ga quyiladi.
+                    </div>
+                </div>
+
+                <!-- FAOL 1C SO'ROV VA INTEGRATSIYA BOSHQARUVI (ACTIVE 1C CLIENT) -->
+                <div class="c1-card" style="margin-bottom: 18px; border-left: 4px solid #0284c7;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--erp-border-subtle); padding-bottom: 12px; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+                        <div style="font-size: 15px; font-weight: 800; color: #38bdf8; display: flex; align-items: center; gap: 8px;">
+                            <span>⚡</span> 1C Server Faol Ulanish Sozlamalari (Active Client Rejimi)
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button class="btn-success write-action" onclick="syncAllWith1C()" style="background: #0284c7; border-color: #38bdf8; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                                🔄 1C Bilan To'liq Sinxronlash (Sync All)
+                            </button>
+                            <button class="btn-primary" onclick="ping1CServer()" style="background: #334155; border-color: #64748b;">
+                                📡 Aloqani tekshirish (Ping)
+                            </button>
+                            <button class="btn-secondary" onclick="useMock1CServer()" style="font-size: 11.5px; padding: 4px 10px;" title="Sinov uchun ichki Mock 1C server manzilini qo'yish">
+                                🧪 Sinov (Mock 1C)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Active Client Izoh va Tushuntirish -->
+                    <div style="font-size: 12px; color: var(--erp-text-muted); margin-bottom: 14px; line-height: 1.5;">
+                        Ushbu rejimda ERP dasturi 1C:Korxona serveriga to'g'ridan-to'g'ri o'zi so'rov yuboradi: joriy qoldiqlar va yangilangan narxlarni tortib oladi (<code style="color:#38bdf8;">GET /stock</code>), ta'minlovchilar bo'yicha qarzdorlikni yangilaydi (<code style="color:#38bdf8;">GET /debts</code>) hamda yangi buyurtmalarni 1C ga uzatadi (<code style="color:#38bdf8;">POST /orders</code>).
+                    </div>
+
+                    <!-- Sozlamalar formasi -->
+                    <form id="c1-settings-form" onsubmit="event.preventDefault(); saveC1Settings();" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; background: #12141c; padding: 14px; border-radius: 6px; border: 1px solid var(--erp-border-subtle); margin-bottom: 16px;">
+                        <div>
+                            <label style="font-size: 11.5px; color: var(--erp-text-muted); display: block; margin-bottom: 4px;">1C Server Base URL:</label>
+                            <input type="text" id="c1-cfg-url" class="form-control" placeholder="http://192.168.1.50/trade/hs/erp" style="width: 100%; font-family: monospace; font-size: 12px; background: #0c0e14; color: #e2e8f0; border: 1px solid #2d3748; padding: 7px 10px; border-radius: 4px;">
+                        </div>
+                        <div>
+                            <label style="font-size: 11.5px; color: var(--erp-text-muted); display: block; margin-bottom: 4px;">1C Foydalanuvchi (Login):</label>
+                            <input type="text" id="c1-cfg-user" class="form-control" placeholder="promeat_sync" style="width: 100%; font-size: 12px; background: #0c0e14; color: #e2e8f0; border: 1px solid #2d3748; padding: 7px 10px; border-radius: 4px;">
+                        </div>
+                        <div>
+                            <label style="font-size: 11.5px; color: var(--erp-text-muted); display: block; margin-bottom: 4px;">1C Parol:</label>
+                            <input type="password" id="c1-cfg-pass" class="form-control" placeholder="••••••••" style="width: 100%; font-size: 12px; background: #0c0e14; color: #e2e8f0; border: 1px solid #2d3748; padding: 7px 10px; border-radius: 4px;">
+                        </div>
+                        <div style="display: flex; flex-direction: column; justify-content: flex-end;">
+                            <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 6px;">
+                                <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; cursor: pointer;">
+                                    <input type="checkbox" id="c1-cfg-enabled" value="1">
+                                    Avtomatik faol so'rov
+                                </label>
+                            </div>
+                            <button type="submit" class="btn-primary write-action" style="padding: 7px 14px; font-size: 12px; background: #2563eb; border-color: #3b82f6;">
+                                💾 Sozlamalarni saqlash
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Alohida Tezkor Harakatlar Tugmalari (Quick Outbound Actions) -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <button type="button" class="btn-secondary write-action" onclick="pullStockFrom1C()" style="background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 10px 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; border-radius: 5px; cursor: pointer;">
+                            <span style="font-weight: 700; color: #38bdf8; font-size: 12.5px;">📦 Qoldiq va narxlarni olish</span>
+                            <span style="font-size: 11px; color: #94a3b8;">1C dan tovarlar va ombor qoldiqlarini tortish</span>
+                        </button>
+                        <button type="button" class="btn-secondary write-action" onclick="pullDebtsFrom1C()" style="background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 10px 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; border-radius: 5px; cursor: pointer;">
+                            <span style="font-weight: 700; color: #34d399; font-size: 12.5px;">💰 Ta'minlovchilar qarzlarini olish</span>
+                            <span style="font-size: 11px; color: #94a3b8;">1C dagi qarzdorlik saldosini sinxronlash</span>
+                        </button>
+                        <button type="button" class="btn-secondary write-action" onclick="pushOrdersTo1C()" style="background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 10px 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; border-radius: 5px; cursor: pointer;">
+                            <span style="font-weight: 700; color: #f59e0b; font-size: 12.5px;">📤 Buyurtmalarni 1C ga uzatish</span>
+                            <span style="font-size: 11px; color: #94a3b8;">Yig'ilgan yangi buyurtmalarni 1C ga jo'natish</span>
+                        </button>
+                    </div>
+
+                    <!-- Natija xabari paneli -->
+                    <div id="c1-action-result-box" style="display: none; margin-top: 14px; padding: 10px 14px; border-radius: 5px; font-size: 12px; line-height: 1.5;"></div>
+                </div>
+
+                <div class="c1-grid">
+                    <!-- 1C ga Eksport Bloki -->
+                    <div class="c1-card">
+                        <div class="c1-card-title">📤 1C bilan almashinuv (Eksport)</div>
+                        <p style="color: #627d98; font-size: 12px; margin-bottom: 12px;">
+                            Standart 1C CommerceML 2.09 XML va Excel fayllarni shakllantirish va yuklab olish:
+                        </p>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <button class="btn-primary write-action" onclick="exportOrdersTo1C()">
+                                📄 Buyurtmalarni 1C ga eksport qilish (CommerceML XML)
+                            </button>
+                            <button class="btn-primary write-action" onclick="exportSuppliersTo1C()">
+                                📑 Ta'minlovchilar kirim hujjati va qarzdorligini 1C ga chiqarish (XML)
+                            </button>
+                            <button class="btn-secondary" onclick="window.location.href='/api/1c/export/excel/stock'">
+                                📊 Mahsulot qoldiqlari ro'yxatini Excel/CSV da yuklash
+                            </button>
+                            <button class="btn-secondary" onclick="window.location.href='/api/1c/export/excel/debts'">
+                                💰 Ta'minlovchilar qarzdorligini Excel/CSV da yuklash
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 1C dan Import Bloki -->
+                    <div class="c1-card">
+                        <div class="c1-card-title">📥 1C dan qabul qilish (Import)</div>
+                        <p style="color: #627d98; font-size: 12px; margin-bottom: 12px;">
+                            1C dan chiqarilgan XML (CommerceML tovarlar, qoldiqlar yoki o'zaro hisob-kitoblar) faylini yuklang:
+                        </p>
+
+                        <div class="c1-file-dropzone write-action" onclick="document.getElementById('c1-xml-file-input').click()">
+                            📁 <strong>XML faylni tanlang</strong> yoki bu yerga tashlang
+                            <input type="file" id="c1-xml-file-input" accept=".xml" style="display: none;" onchange="upload1CXmlFile()">
+                        </div>
+
+                        <div style="font-size: 11px; color: #829ab1; line-height: 1.5;">
+                            ✓ Tovar nomlari, narxlari va yangi nomenklatura kiritiladi<br>
+                            ✓ 1C dagi ombor qoldiqlari tizimga to'liq sinxronlanadi<br>
+                            ✓ Ta'minlovchilar va mijozlarning 1C dagi qarz saldosi yangilanadi
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 1C Loglar qisqacha ko'rinishi -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; margin-bottom: 8px;">
+                    <div class="c1-card-title" style="margin: 0;">📋 1C Almashinuv Tarixi (So'nggi amallar)</div>
+                    <button class="btn-primary" onclick="switchView('c1-logs')" style="padding: 4px 12px; font-size: 11.5px; font-weight: 700;">
+                        👉 To'liq Almashinuv Jurnaliga O'tish
+                    </button>
+                </div>
+                <div class="table-container" style="max-height: 250px;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 35px; text-align: center;">№</th>
+                                <th style="width: 140px;">Sana va Vaqt</th>
+                                <th>Operatsiya Turi</th>
+                                <th style="width: 120px; text-align: center;">Holati</th>
+                                <th>Batafsil ma'lumot</th>
+                                <th class="col-actions" style="width: 90px; text-align: center;">Fayl</th>
+                            </tr>
+                        </thead>
+                        <tbody id="c1-logs-table-body">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 6b. 1C Almashinuv Jurnali va Tarixi (Alohida Bo'lim) -->
+            <section id="view-c1-logs" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">📋 1C Almashinuv Tarixi va Jurnali (Loglar)</div>
+                    <div class="view-actions">
+                        <button class="btn-sync write-action" onclick="syncAllWith1C(this)">
+                            <span class="sync-icon">🔄</span> Umumiy sinxronlash
+                        </button>
+                        <button class="btn-secondary" onclick="exportCurrentTableToExcel('1C_Almashinuv_Jurnali.xls')">📊 Excelga olish</button>
+                        <button class="btn-secondary write-action" onclick="cleanupOldC1Logs()" title="Eski loglarni tozalab, so'nggi 100 tasini qoldirish">🧹 Tozalash</button>
+                        <button class="btn-secondary" onclick="loadC1LogsView()">🔄 Yangilash</button>
+                    </div>
+                </div>
+
+                <!-- KPI / Statistika qatori -->
+                <div class="metrics-row" style="margin-bottom: 12px;">
+                    <div class="metric-card sales-card">
+                        <div class="metric-title">Jami Almashinuv Qaydlari</div>
+                        <div class="metric-value" id="c1-logstat-total">0 ta</div>
+                        <div class="metric-subtitle">Barcha 1C operatsiyalari</div>
+                    </div>
+                    <div class="metric-card stock-card">
+                        <div class="metric-title">Muvaffaqiyatli Amallar</div>
+                        <div class="metric-value" id="c1-logstat-success" style="color: #34d399;">0 ta</div>
+                        <div class="metric-subtitle">Xatosiz yakunlangan</div>
+                    </div>
+                    <div class="metric-card debt-card">
+                        <div class="metric-title">Xatoliklar / Ulanish</div>
+                        <div class="metric-value" id="c1-logstat-error" style="color: #f87171;">0 ta</div>
+                        <div class="metric-subtitle">Ulanish yoki format xatolari</div>
+                    </div>
+                    <div class="metric-card orders-card">
+                        <div class="metric-title">Oxirgi Sinxronizatsiya</div>
+                        <div class="metric-value" id="c1-logstat-last" style="font-size: 15px; color: var(--erp-accent-cyan);">--</div>
+                        <div class="metric-subtitle" id="c1-logstat-rel">Tekshirilmoqda...</div>
+                    </div>
+                </div>
+
+                <!-- Qidiruv va Filtr satri -->
+                <div class="filter-bar" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
+                    <input type="text" id="c1-logs-search" class="search-input" style="flex: 1; min-width: 220px;" placeholder="🔍 Operatsiya nomi, sana yoki tafsilotlar bo'yicha qidiruv..." oninput="filterC1LogsTable()">
+                    <select id="c1-logs-op-filter" class="form-control" style="width: 210px;" onchange="filterC1LogsTable()">
+                        <option value="all">🌐 Barcha operatsiyalar</option>
+                    </select>
+                    <select id="c1-logs-status-filter" class="form-control" style="width: 170px;" onchange="filterC1LogsTable()">
+                        <option value="all">Barcha holatlar</option>
+                        <option value="Muvaffaqiyatli">🟢 Muvaffaqiyatli</option>
+                        <option value="Xatolik">🔴 Xatolik</option>
+                    </select>
+                    <select id="c1-logs-limit-select" class="form-control" style="width: 140px;" onchange="loadC1LogsView()">
+                        <option value="50">So'nggi 50 ta</option>
+                        <option value="100" selected>So'nggi 100 ta</option>
+                        <option value="250">So'nggi 250 ta</option>
+                        <option value="500">So'nggi 500 ta</option>
+                    </select>
+                </div>
+
+                <!-- Jurnal jadvali -->
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px; text-align: center;">№</th>
+                                <th style="width: 150px;">Sana va Vaqt</th>
+                                <th style="width: 230px;">Operatsiya Turi</th>
+                                <th style="width: 130px; text-align: center;">Holati</th>
+                                <th>Batafsil ma'lumot (Tafsilotlar)</th>
+                                <th style="width: 130px; text-align: center;">Fayl</th>
+                                <th class="col-actions" style="width: 90px; text-align: center;">Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="c1-logs-view-table-body">
+                            <!-- JS orqali to'ldiriladi -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 7. Yo'nalishlar -->
+            <section id="view-routes" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">🗺️ Savdo Yo'nalishlari va Do'konlar Xaritasi (Yandex Maps)</div>
+                    <div class="view-actions">
+                        <button class="btn-primary" style="background: #4f46e5; color: #fff; font-weight: 600;" onclick="switchView('routes-manage')">📋 Marshrutlarni boshqarish</button>
+                        <button class="btn-success write-action" onclick="openNewRouteModal()">+ Yangi yo'nalish</button>
+                        <button class="btn-primary write-action" onclick="openNewRouteModal(null, true)">🗺️ Kartadan belgilab yo'nalish</button>
+                        <button class="btn-primary write-action" onclick="openNewCustomerLocationModal()">📍 Do'kon qo'shish</button>
+                        <button class="btn-primary" style="background: #0284c7; color: #fff; font-weight: 600;" onclick="openRouteTelegramModal()">✈️ Telegramga yuborish</button>
+                        <button class="btn-secondary" onclick="openTelegramSettingsModal()">⚙️ Bot sozlamalari</button>
+                        <button id="btn-toggle-route-path" class="btn-secondary" onclick="toggleDrivingRoute()">🚗 Avto yo'l chizig'i</button>
+                        <button class="btn-secondary" onclick="loadRoutes()">🔄 Yangilash</button>
+                    </div>
+                </div>
+
+                <!-- Yo'nalishlar navigatsiya tugmalari (Pills) -->
+                <div id="route-pills-bar" class="route-nav-bar">
+                    <!-- JS tomonidan to'ldiriladi -->
+                </div>
+
+                <!-- Xarita va Stop-list bloklari -->
+                <div class="map-layout-grid">
+                    <div class="map-card">
+                        <div class="map-card-header">
+                            <span id="active-route-map-title">📍 Toshkent shahri bo'ylab barcha savdo nuqtalari</span>
+                            <span id="map-status-badge" style="font-size: 11px; color: #16a34a; font-weight: bold;">● Yandex Maps Faol</span>
+                        </div>
+                        <div class="map-container-box">
+                            <div id="yandex-route-map" style="width: 100%; height: 500px;"></div>
+                        </div>
+                    </div>
+
+                    <div class="map-sidebar-card">
+                        <div class="map-card-header">
+                            <span>📋 Tashrif tartibi (Do'konlar)</span>
+                            <span id="active-route-stops-count" style="font-size: 11px; color: #64748b;">0 ta nuqta</span>
+                        </div>
+                        <div id="route-stops-list" class="route-stops-list">
+                            <!-- JS orqali to'ldiriladi -->
+                        </div>
+                        <div id="route-summary-footer" class="route-summary-box">
+                            <div>Jami qarz: <strong id="route-total-debt" style="color: #dc2626;">0 so'm</strong></div>
+                            <button class="btn-secondary" style="padding: 3px 8px; font-size: 11px;" onclick="centerActiveRoute()">🎯 Markazlashtirish</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Yo'nalishlar va Do'konlar jadvali -->
+                <div class="view-header" style="margin-top: 20px;">
+                    <div class="view-title" style="font-size: 13px;">📑 Do'konlar va koordinatalar to'liq jadvali</div>
+                    <div class="view-actions">
+                        <button class="btn-secondary" onclick="exportCurrentTableToExcel('Yonalishlar_dokonlar.xls')">📊 Excelga olish</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Yo'nalish</th>
+                                <th>Do'kon (Mijoz)</th>
+                                <th>Manzil</th>
+                                <th>Telefon</th>
+                                <th>Koordinata (GPS)</th>
+                                <th>Qarzdorlik</th>
+                                <th class="col-actions">Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="routes-table-body">
+                            <!-- JS orqali -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 7b. Marshrutlarni Boshqarish (CRUD) -->
+            <section id="view-routes-manage" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">📋 Marshrutlarni Boshqarish (Tahrirlash, O'chirish va Telegram)</div>
+                    <div class="view-actions">
+                        <button class="btn-success write-action" onclick="openNewRouteModal()">+ Yangi marshrut</button>
+                        <button class="btn-primary" onclick="switchView('routes')">🗺️ Xaritada ko'rish</button>
+                        <button class="btn-primary" style="background: #0284c7; color: #fff; font-weight: 600;" onclick="openRouteTelegramModal()">✈️ Telegramga yuborish</button>
+                        <button class="btn-secondary" onclick="openTelegramSettingsModal()">⚙️ Bot sozlamalari</button>
+                        <button class="btn-secondary" onclick="loadRoutes()">🔄 Yangilash</button>
+                    </div>
+                </div>
+
+                <!-- Qidiruv va filtrlar -->
+                <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 15px; background: var(--erp-card-bg); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--erp-border-subtle); flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 240px;">
+                        <input type="text" id="routes-manage-search" class="form-control" placeholder="🔍 Marshrut nomi, haydovchi yoki kun bo'yicha qidirish..." oninput="filterRoutesManagementTable()">
+                    </div>
+                    <div style="width: 180px;">
+                        <select id="routes-manage-day-filter" class="form-control" onchange="filterRoutesManagementTable()">
+                            <option value="">Barcha kunlar</option>
+                            <option value="Dushanba">Dushanba</option>
+                            <option value="Seshanba">Seshanba</option>
+                            <option value="Chorshanba">Chorshanba</option>
+                            <option value="Payshanba">Payshanba</option>
+                            <option value="Juma">Juma</option>
+                            <option value="Shanba">Shanba</option>
+                            <option value="Har kuni">Har kuni</option>
+                        </select>
+                    </div>
+                    <div style="font-size: 12px; color: var(--erp-text-muted);" id="routes-manage-count-badge">
+                        Jami: <strong>0 ta marshrut</strong>
+                    </div>
+                </div>
+
+                <!-- Marshrutlar ro'yxati jadvali -->
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 45px; text-align: center;">№</th>
+                                <th style="min-width: 180px;">Marshrut Nomi</th>
+                                <th style="min-width: 180px;">Yetkazib Beruvchi (Haydovchi)</th>
+                                <th>Tashrif Kuni</th>
+                                <th>Mas'ul Agent</th>
+                                <th>Do'konlar (Nuqtalar)</th>
+                                <th>Расходная накладная</th>
+                                <th>Umumiy Summa</th>
+                                <th>Holat</th>
+                                <th class="col-actions" style="min-width: 260px; text-align: center;">Amallar (Boshqaruv)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="routes-manage-table-body">
+                            <!-- JS orqali to'ldiriladi -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 8. Mahsulot miqdori -->
+            <section id="view-quantity" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">📊 Mahsulot miqdori (Tovar qoldiqlari va tahlil)</div>
+                    <div class="view-actions">
+                        <button class="btn-secondary" onclick="exportCurrentTableToExcel('Mahsulotlar_soni.xls')">📊 Excelga olish</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>1C Kodi</th>
+                                <th>Mahsulot Nomi</th>
+                                <th>Kategoriya</th>
+                                <th>Ombor</th>
+                                <th>Qoldiq Soni</th>
+                                <th>Tannarx</th>
+                                <th>Jami Tannarx</th>
+                                <th>Chakana Qiymati</th>
+                                <th>Holat</th>
+                            </tr>
+                        </thead>
+                        <tbody id="quantity-table-body">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 9. Realizatsiya hisoboti (Отчет по реализации) -->
+            <section id="view-realization" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">📈 Savdo realizatsiyasi (Aylanma va marja hisoboti)</div>
+                    <div class="view-actions">
+                        <button class="btn-secondary" onclick="exportCurrentTableToExcel('Realizatsiya.xls')">📊 Excelga olish</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Mahsulot Nomi</th>
+                                <th>Kategoriya</th>
+                                <th>Sotilgan Miqdor</th>
+                                <th>Jami Tannarx Summasi</th>
+                                <th>Jami Sotuv Summasi</th>
+                                <th>Yalpi Foyda (Marja)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="realization-table-body">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 10. Hisobotlar -->
+            <section id="view-reports" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">📑 Hisobotlar (Umumiy tahliliy hisobotlar)</div>
+                    <div class="view-actions">
+                        <button class="btn-primary" onclick="exportCurrentViewToWord('Hisobot.doc')">📄 Wordga olish</button>
+                        <button class="btn-secondary" onclick="exportCurrentTableToExcel('Hisobot.xls')">📊 Excelga olish</button>
+                    </div>
+                </div>
+                <div style="padding: 16px;">
+                    <div class="metrics-row">
+                        <div class="metric-card">
+                            <div class="metric-title">Umumiy Tovar Qoldig'i</div>
+                            <div class="metric-value">10 xil pozitsiya</div>
+                            <div class="metric-subtitle">Faol savdoda</div>
+                        </div>
+                        <div class="metric-card stock-card">
+                            <div class="metric-title">Ombordagi Real Qiymat</div>
+                            <div class="metric-value">2,850+ dona</div>
+                            <div class="metric-subtitle">Barcha omborlar jamlanmasi</div>
+                        </div>
+                    </div>
+                    <div class="c1-card-title">Realizatsiya ko'rsatkichlari</div>
+                    <div class="table-container" style="margin-top: 10px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Kategoriya</th>
+                                    <th>Aylanma (so'm)</th>
+                                    <th>Ulush</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Ichimliklar</strong></td>
+                                    <td class="num-col">1,240,000 so'm</td>
+                                    <td>65%</td>
+                                    <td><span class="badge badge-success">Yuqori talab</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Qandolat</strong></td>
+                                    <td class="num-col">450,000 so'm</td>
+                                    <td>23%</td>
+                                    <td><span class="badge badge-info">O'rtacha</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Sut mahsulotlari</strong></td>
+                                    <td class="num-col">215,000 so'm</td>
+                                    <td>12%</td>
+                                    <td><span class="badge badge-info">Stabil</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 11. Hujjatlar va Ma'lumotlarni Eksport Qilish (Export Center) -->
+            <section id="view-export" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">📤 Hujjatlar va Hisobotlarni Eksport Qilish (Export Center)</div>
+                    <div class="view-actions">
+                        <button class="btn-primary" onclick="openTemplatesModal()">📑 Shablonlar</button>
+                    </div>
+                </div>
+
+                <div style="padding: 16px;">
+                    <div style="font-size: 13px; color: var(--erp-text-muted); margin-bottom: 18px; line-height: 1.5;">
+                        PROMEAT ERP dasturidagi joriy ma'lumotlar, jadvallar va birlamchi buxgalteriya hujjatlarini turli formatlarda (Word, Excel, TXT) yuklab oling yoki rasmiy hujjat andozalaridan foydalaning.
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        <!-- 1. Word Export Card -->
+                        <div class="c1-card" style="border-top: 3px solid #3b82f6;">
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                                <span style="font-size: 26px;">📄</span>
+                                <div>
+                                    <div style="font-size: 15px; font-weight: 800; color: #60a5fa;">Microsoft Word (.doc)</div>
+                                    <div style="font-size: 11px; color: var(--erp-text-muted);">Formatlangan rasmiy hujjat</div>
+                                </div>
+                            </div>
+                            <p style="font-size: 12px; color: var(--erp-text-main); margin-bottom: 14px; min-height: 48px;">
+                                Joriy ko'rilayotgan sahifa, jadval yoki tahliliy hisobotni to'liq Microsoft Word hujjati ko'rinishida yuklab olish.
+                            </p>
+                            <button class="btn-primary" onclick="exportCurrentViewToWord()" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); border-color: #60a5fa;">
+                                📄 Joriy sahifani Wordga olish
+                            </button>
+                        </div>
+
+                        <!-- 2. Excel Export Card -->
+                        <div class="c1-card" style="border-top: 3px solid #10b981;">
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                                <span style="font-size: 26px;">📊</span>
+                                <div>
+                                    <div style="font-size: 15px; font-weight: 800; color: #34d399;">Microsoft Excel (.xls)</div>
+                                    <div style="font-size: 11px; color: var(--erp-text-muted);">Jadval va hisob-kitoblar</div>
+                                </div>
+                            </div>
+                            <p style="font-size: 12px; color: var(--erp-text-main); margin-bottom: 14px; min-height: 48px;">
+                                Faol jadvaldagi barcha qatorlar, narxlar, qoldiqlar va summalarni Excel elektron jadvali sifatida saqlash.
+                            </p>
+                            <button class="btn-success" onclick="exportCurrentTableToExcel()" style="width: 100%; justify-content: center;">
+                                📊 Joriy jadvalni Excelga olish
+                            </button>
+                        </div>
+
+                        <!-- 3. TXT Export Card -->
+                        <div class="c1-card" style="border-top: 3px solid #f59e0b;">
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                                <span style="font-size: 26px;">📝</span>
+                                <div>
+                                    <div style="font-size: 15px; font-weight: 800; color: #fbbf24;">Matn Fayli (.txt)</div>
+                                    <div style="font-size: 11px; color: var(--erp-text-muted);">Yengil matn va chek formati</div>
+                                </div>
+                            </div>
+                            <p style="font-size: 12px; color: var(--erp-text-main); margin-bottom: 14px; min-height: 48px;">
+                                Jadval ma'lumotlarini oddiy matn faylida saqlash. Tezkor uzatish, arxivlash yoki chek printerlar uchun qulay.
+                            </p>
+                            <button class="btn-secondary" onclick="exportCurrentTableToTxt()" style="width: 100%; justify-content: center; border-color: #f59e0b; color: #fde68a;">
+                                📝 Jadvalni TXT ga olish
+                            </button>
+                        </div>
+
+                        <!-- 4. Shablonlar Card -->
+                        <div class="c1-card" style="border-top: 3px solid #a855f7;">
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                                <span style="font-size: 26px;">📑</span>
+                                <div>
+                                    <div style="font-size: 15px; font-weight: 800; color: #c084fc;">Hujjat Shablonlari</div>
+                                    <div style="font-size: 11px; color: var(--erp-text-muted);">Standart andozalar va blankalar</div>
+                                </div>
+                            </div>
+                            <p style="font-size: 12px; color: var(--erp-text-main); margin-bottom: 14px; min-height: 48px;">
+                                Promeat buyurtma nakladnoyi, go'sht kirim hujjati, ta'minlovchilar akt sverkasi va narx-navo blankalari.
+                            </p>
+                            <button class="btn-primary" onclick="openTemplatesModal()" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%); border-color: #c084fc;">
+                                📑 Shablonlarni ko'rish
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. Foydalanuvchilar (Xodimlar va Huquqlar) -->
+            <section id="view-users" class="view-section">
+                <div class="view-header">
+                    <div class="view-title">👥 Tizim Foydalanuvchilari va Xodimlarni Boshqarish (RBAC)</div>
+                    <div class="view-actions">
+                        <button class="btn-primary write-action" onclick="openNewUserModal()">+ Yangi xodim qo'shish</button>
+                        <button class="btn-secondary" onclick="exportCurrentTableToExcel('Xodimlar_Royxati.xls')">📊 Excelga olish</button>
+                    </div>
+                </div>
+
+                <div class="filter-bar">
+                    <input type="text" id="users-search-input" class="search-input" placeholder="🔍 Xodim ismi, login yoki lavozimi bo'yicha qidiruv...">
+                    <button class="btn-secondary" onclick="loadUsers()">Yangilash</button>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Login (Foydalanuvchi)</th>
+                                <th>F.I.Sh (To'liq Ismi)</th>
+                                <th>Lavozimi / Rol</th>
+                                <th>Huquq Darajasi</th>
+                                <th>Holati</th>
+                                <th>Yaratilgan Sana</th>
+                                <th class="col-actions">Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body">
+                            <!-- JS orqali to'ldiriladi -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ---------------- MODAL OYNALAR ---------------- -->
+
+    <!-- 1. Akt sverka modali (Solishtirma dalolatnoma) -->
+    <div id="modal-statement" class="modal-overlay">
+        <div class="modal-box" style="width: 800px;">
+            <div class="modal-header">
+                <div class="modal-title" id="modal-statement-title">Акт сверки взаиморасчетов</div>
+                <div class="modal-close" onclick="closeModal('modal-statement')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <div id="statement-supplier-info" style="background: #141722; border: 1px solid var(--erp-border-subtle); padding: 12px; border-radius: 6px; font-size: 12px; line-height: 1.6; color: var(--erp-text-main);">
+                    <!-- JS -->
+                </div>
+                <div class="table-container" style="max-height: 350px;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Sana</th>
+                                <th>Hujjat №</th>
+                                <th>Operatsiya</th>
+                                <th>Kirim/Qarz (Kredit)</th>
+                                <th>To'lov (Debet)</th>
+                                <th>Qoldiq Saldo</th>
+                                <th>Izoh</th>
+                            </tr>
+                        </thead>
+                        <tbody id="statement-table-body">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="exportCurrentTableToExcel('Akt_sverka.xls')">📊 Excelga olish</button>
+                <button class="btn-primary" onclick="window.print()">🖨️ Chop etish</button>
+                <button class="btn-secondary" onclick="closeModal('modal-statement')">Yopish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Ta'minlovchiga to'lov qilish modali -->
+    <div id="modal-payment" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title">💰 Ta'minlovchiga To'lov Qilish (RKO / Bank)</div>
+                <div class="modal-close" onclick="closeModal('modal-payment')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="pay-supplier-id">
+                <div class="form-group">
+                    <label>Ta'minlovchi:</label>
+                    <input type="text" id="pay-supplier-name" class="form-control" readonly style="background: #11141c; color: var(--erp-text-bright); font-weight: 700;">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>To'lov Summasi (so'm):</label>
+                        <input type="number" id="pay-amount" class="form-control" placeholder="Masalan: 5000000">
+                    </div>
+                    <div class="form-group">
+                        <label>To'lov Usuli:</label>
+                        <select id="pay-method" class="form-control">
+                            <option value="Bank">Bank to'lov topshirig'i (H/R)</option>
+                            <option value="Kassa">Kassa (Naqd pul - RKO)</option>
+                            <option value="Karta">Korporativ karta</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>To'lov hujjati / Izoh:</label>
+                    <input type="text" id="pay-notes" class="form-control" value="Hisob-faktura bo'yicha to'lov">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('modal-payment')">Bekor qilish</button>
+                <button class="btn-success" onclick="submitPayment()">✓ To'lovni tasdiqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Kirim nakladnoy modali -->
+    <div id="modal-invoice" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title">📥 Yangi Kirim Nakladnoy (Ta'minlovchidan qabul qilish)</div>
+                <div class="modal-close" onclick="closeModal('modal-invoice')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Ta'minlovchini tanlang:</label>
+                    <select id="inv-supplier-select" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                    <label>Mahsulotni tanlang:</label>
+                    <select id="inv-prod-select" class="form-control"></select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Qabul qilinayotgan soni:</label>
+                        <input type="number" id="inv-prod-qty" class="form-control" value="100">
+                    </div>
+                    <div class="form-group">
+                        <label>Kirim tannarxi (dona uchun, so'm):</label>
+                        <input type="number" id="inv-prod-cost" class="form-control" value="11000">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Izoh / Nakladnoy raqami:</label>
+                    <input type="text" id="inv-notes" class="form-control" placeholder="Zavoddan to'g'ridan-to'g'ri yetkazib berish">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('modal-invoice')">Bekor qilish</button>
+                <button class="btn-success" onclick="submitInvoice()">✓ Kirimni qabul qilish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Yangi buyurtma olish modali -->
+    <div id="modal-order" class="modal-overlay">
+        <div class="modal-box" style="max-width: 620px;">
+            <div class="modal-header">
+                <div class="modal-title">📝 Yangi Расходная накладная (Savdo buyurtmasi)</div>
+                <div class="modal-close" onclick="closeModal('modal-order')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <label style="margin-bottom: 0;">Buyurtmachi (Xaridor / Do'kon) *:</label>
+                        <button type="button" class="btn-secondary write-action" style="padding: 2px 10px; font-size: 11px; color: var(--erp-accent-cyan); border-color: rgba(56, 189, 248, 0.4); background: #1a1e2a;" onclick="openNewCustomerFromOrderModal()">
+                            ➕ Yangi buyurtmachi qo'shish (+)
+                        </button>
+                    </div>
+                    <select id="ord-customer-select" class="form-control" onchange="onOrderCustomerChange()"></select>
+                    <div style="margin-top: 6px; font-size: 11.5px; color: var(--erp-text-muted); display: flex; align-items: center; justify-content: space-between; background: #131620; padding: 6px 10px; border-radius: 5px; border: 1px dashed var(--erp-border-medium);">
+                        <span>Ro'yxatda kerakli buyurtmachi yo'qmi?</span>
+                        <a href="javascript:void(0)" onclick="openNewCustomerFromOrderModal()" style="color: var(--erp-accent-cyan); font-weight: 700; text-decoration: none;">
+                            ➕ Buyurtmachini qo'shish (+)
+                        </a>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Mahsulot:</label>
+                    <select id="ord-prod-select" class="form-control"></select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Buyurtma miqdori:</label>
+                        <input type="number" id="ord-prod-qty" class="form-control" value="10">
+                    </div>
+                    <div class="form-group">
+                        <label>Sotish narxi (so'm):</label>
+                        <input type="number" id="ord-prod-price" class="form-control">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>To'lov turi:</label>
+                        <select id="ord-payment-type" class="form-control">
+                            <option value="Naqd">Naqd pul</option>
+                            <option value="Plastik">Plastik karta</option>
+                            <option value="Bank">Bank o'tkazmasi</option>
+                            <option value="Nasiya">Nasiya / Qarzga</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Izoh:</label>
+                        <input type="text" id="ord-notes" class="form-control" placeholder="Do'konga yetkazish sharti">
+                    </div>
+                </div>
+
+                <!-- YETKAZIB BERISH (AVTO-MARSHRUT) GALOCHKASI VA BLOKI -->
+                <div class="delivery-toggle-box" style="background: rgba(30, 41, 59, 0.7); border: 1px solid #3b82f6; border-radius: 8px; padding: 12px 14px; margin-top: 15px; margin-bottom: 5px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <label style="display: flex; align-items: center; cursor: pointer; user-select: none; font-weight: 700; color: #38bdf8; margin-bottom: 0; font-size: 13.5px;">
+                            <input type="checkbox" id="ord-delivery-check" onchange="toggleOrderDeliverySection()" style="width: 18px; height: 18px; margin-right: 10px; cursor: pointer; accent-color: #0284c7;">
+                            <span>🚚 Yetkazib berish (Avtomatik marshrut yaratish)</span>
+                        </label>
+                        <span id="ord-delivery-badge" style="display: none; font-size: 11px; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 8px; border-radius: 12px; font-weight: 600;">
+                            Avto-marshrut faol
+                        </span>
+                    </div>
+                    <div style="font-size: 11.5px; color: #94a3b8; margin-top: 4px; margin-left: 28px;">
+                        Galochka qo'yilsa, ushbu nakladnoy uchun do'kon koordinatalari bilan yangi marshrut ochiladi va haydovchiga biriktiriladi.
+                    </div>
+
+                    <!-- Ichki ochiladigan yetkazib berish maydonlari -->
+                    <div id="ord-delivery-section" style="display: none; margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(59, 130, 246, 0.3);">
+                        <div class="form-group" style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; font-weight: 600; color: #93c5fd; display: flex; justify-content: space-between;">
+                                <span>Avtomatik marshrut nomi:</span>
+                                <span style="font-size: 11px; color: #64748b; font-weight: normal;">(Do'kon va Haydovchi nomidan)</span>
+                            </label>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="text" id="ord-route-name-preview" class="form-control" style="background: #090d16; border-color: #3b82f6; font-weight: 700; color: #38bdf8;" placeholder="Havas - Alisher">
+                                <button type="button" class="btn-secondary" onclick="updateOrderRoutePreviewName(true)" title="Qayta hisoblash" style="padding: 6px 12px; font-size: 12px;">🔄</button>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label style="font-size: 12px;">Yetkazib beruvchi xodim (Haydovchi) *:</label>
+                                <select id="ord-driver-select" class="form-control" onchange="onOrderDriverChanged()"></select>
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 12px;">Haydovchi telefoni:</label>
+                                <input type="text" id="ord-driver-phone" class="form-control" placeholder="+998 90 123-45-67">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label style="font-size: 12px;">Do'kon qabul qiluvchi vakili:</label>
+                                <input type="text" id="ord-receiver-name" class="form-control" placeholder="Masalan: Jasur">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 12px;">Qabul qiluvchi telefoni:</label>
+                                <input type="text" id="ord-receiver-phone" class="form-control" placeholder="+998 90 000-00-00">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label style="font-size: 12px; font-weight: 600; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center;">
+                                <span>📍 Do'kon koordinatalari (GPS / Xarita):</span>
+                                <span style="font-size: 11px; color: #38bdf8; cursor: pointer;" onclick="geolocateOrderDeliveryPosition()">📡 GPS olish</span>
+                            </label>
+                            <div class="form-row" style="align-items: center; margin-bottom: 0;">
+                                <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                                    <input type="number" step="0.000001" id="ord-delivery-lat" class="form-control" placeholder="Kenglik (Lat): 41.311081" oninput="updateOrderDeliveryMapPin()">
+                                </div>
+                                <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                                    <input type="number" step="0.000001" id="ord-delivery-lon" class="form-control" placeholder="Uzunlik (Lon): 69.240562" oninput="updateOrderDeliveryMapPin()">
+                                </div>
+                                <button type="button" class="btn-secondary" onclick="toggleOrderMiniMap()" style="padding: 7px 12px; font-size: 12px; white-space: nowrap; margin-bottom: 0;" title="Xaritani ko'rsatish/yashirish">
+                                    🗺️ Xarita
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Mini Yandex Map for selecting coordinates in order modal -->
+                        <div id="ord-mini-map-box" style="display: none; margin-top: 8px; margin-bottom: 10px;">
+                            <div id="ord-yandex-map" style="width: 100%; height: 200px; border-radius: 6px; border: 1px solid var(--erp-border-strong);"></div>
+                            <div style="font-size: 10.5px; color: #94a3b8; margin-top: 4px;">
+                                💡 Xaritani bosing yoki qizil belgini suring — koordinatalar avtomatik kiritiladi.
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 10px; background: rgba(15, 23, 42, 0.6); padding: 8px 10px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between;">
+                            <label style="display: flex; align-items: center; font-size: 12px; cursor: pointer; color: #38bdf8; margin-bottom: 0;">
+                                <input type="checkbox" id="ord-send-telegram" checked style="width: 15px; height: 15px; margin-right: 8px; accent-color: #0284c7;">
+                                <span>📱 Telegram botga marshrutni yuborish (Navigatsiya tugmalari bilan)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('modal-order')">Bekor qilish</button>
+                <button class="btn-primary" id="btn-submit-order" onclick="submitOrder()">✓ Расходная накладнаяni tasdiqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Yangi tovar qo'shish modali -->
+    <div id="modal-product" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title">📦 Yangi Mahsulot Qo'shish</div>
+                <div class="modal-close" onclick="closeModal('modal-product')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>1C Nomenklatura Kodi:</label>
+                        <input type="text" id="new-prod-c1" class="form-control" placeholder="PRD-011">
+                    </div>
+                    <div class="form-group">
+                        <label>Shtrix-kod (Barcode):</label>
+                        <input type="text" id="new-prod-barcode" class="form-control" placeholder="4780001001099">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Mahsulot Nomi:</label>
+                    <input type="text" id="new-prod-name" class="form-control" placeholder="Masalan: Pepsi 1.5L">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Kategoriya:</label>
+                        <input type="text" id="new-prod-cat" class="form-control" value="Ichimliklar">
+                    </div>
+                    <div class="form-group">
+                        <label>O'lchov birligi:</label>
+                        <input type="text" id="new-prod-unit" class="form-control" value="dona">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Kirim Tannarxi (so'm):</label>
+                        <input type="number" id="new-prod-cost" class="form-control" value="10000">
+                    </div>
+                    <div class="form-group">
+                        <label>Chakana Sotuv Narxi (so'm):</label>
+                        <input type="number" id="new-prod-price" class="form-control" value="13000">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Ulgurji Narx (so'm):</label>
+                        <input type="number" id="new-prod-ws" class="form-control" value="12000">
+                    </div>
+                    <div class="form-group">
+                        <label>Boshlang'ich qoldiq soni:</label>
+                        <input type="number" id="new-prod-stock" class="form-control" value="50">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('modal-product')">Bekor qilish</button>
+                <button class="btn-primary" onclick="submitNewProduct()">Saqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5.1 Mahsulotni tahrirlash modali -->
+    <div id="modal-edit-product" class="modal-overlay">
+        <div class="modal-box" style="max-width: 650px;">
+            <div class="modal-header">
+                <div class="modal-title">✏️ Mahsulotni Tahrirlash (Narx, Qoldiq va Valyuta)</div>
+                <div class="modal-close" onclick="closeModal('modal-edit-product')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-prod-id" value="">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>1C Kodi:</label>
+                        <input type="text" id="edit-prod-c1" class="form-control" placeholder="PRD-001">
+                    </div>
+                    <div class="form-group">
+                        <label>Shtrix-kod (Barcode):</label>
+                        <input type="text" id="edit-prod-barcode" class="form-control" placeholder="4780055010012">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Mahsulot Nomi *:</label>
+                    <input type="text" id="edit-prod-name" class="form-control" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Kategoriya:</label>
+                        <input type="text" id="edit-prod-cat" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>O'lchov birligi:</label>
+                        <select id="edit-prod-unit" class="form-control">
+                            <option value="dona">dona</option>
+                            <option value="kg">kg</option>
+                            <option value="litr">litr</option>
+                            <option value="metr">metr</option>
+                            <option value="qop">qop</option>
+                            <option value="korobka">korobka</option>
+                            <option value="blok">blok</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label style="color: #2563eb; font-weight: 700;">Pul birligi (Valyuta) *:</label>
+                        <select id="edit-prod-currency" class="form-control" style="font-weight: 700; color: #2563eb;">
+                            <option value="UZS">UZS (so'm)</option>
+                            <option value="USD">USD ($)</option>
+                            <option value="RUB">RUB (₽)</option>
+                            <option value="EUR">EUR (€)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Kirim Tannarxi:</label>
+                        <input type="number" step="any" id="edit-prod-cost" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label style="font-weight: 700;">Chakana Sotuv Narxi *:</label>
+                        <input type="number" step="any" id="edit-prod-price" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Ulgurji Narx:</label>
+                        <input type="number" step="any" id="edit-prod-ws" class="form-control">
+                    </div>
+                </div>
+                <div class="form-row" style="background: rgba(37,99,235,0.06); padding: 12px; border-radius: 6px; border: 1px dashed var(--erp-border-medium); margin-top: 6px;">
+                    <div class="form-group" style="flex: 1.5;">
+                        <label style="color: #2563eb; font-weight: 700;">📦 Ombor Qoldig'i (Miqdor) *:</label>
+                        <input type="number" step="any" id="edit-prod-stock" class="form-control" style="font-weight: 700; font-size: 14px;">
+                        <small style="color: var(--erp-text-muted); font-size: 11px;">Ombordagi joriy haqiqiy qoldiq soni</small>
+                    </div>
+                    <div class="form-group" style="flex: 1.5;">
+                        <label>Ombor:</label>
+                        <select id="edit-prod-warehouse-id" class="form-control">
+                            <option value="1">1 - Asosiy Ombor (Hasanboy)</option>
+                            <option value="2">2 - 1-Avto Ombor (Isuzu)</option>
+                            <option value="3">3 - 2-Avto Ombor (Labo)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>Minimal Qoldiq:</label>
+                        <input type="number" id="edit-prod-min-stock" class="form-control" value="10">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('modal-edit-product')">Bekor qilish</button>
+                <button class="btn-success write-action" onclick="submitEditProduct()">✓ Saqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Yangi ta'minlovchi qo'shish modali -->
+    <div id="modal-supplier" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title">🤝 Yangi Ta'minlovchi Qo'shish</div>
+                <div class="modal-close" onclick="closeModal('modal-supplier')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Ta'minlovchi Korxona Nomi:</label>
+                    <input type="text" id="new-sup-name" class="form-control" placeholder="Masalan: Pepsi Bottling O'zbekiston">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Telefon:</label>
+                        <input type="text" id="new-sup-phone" class="form-control" placeholder="+998 90 123-45-67">
+                    </div>
+                    <div class="form-group">
+                        <label>INN:</label>
+                        <input type="text" id="new-sup-inn" class="form-control" placeholder="305123456">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Kontakt Shaxs (Menejer):</label>
+                        <input type="text" id="new-sup-contact" class="form-control" placeholder="Karimov B.">
+                    </div>
+                    <div class="form-group">
+                        <label>Boshlang'ich qarz balansi (so'm):</label>
+                        <input type="number" id="new-sup-debt" class="form-control" value="0">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('modal-supplier')">Bekor qilish</button>
+                <button class="btn-success" onclick="submitNewSupplier()">Qo'shish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Foydalanuvchi (Xodim) qo'shish / tahrirlash modali -->
+    <div id="modal-user" class="modal-overlay">
+        <div class="modal-box" style="width: 520px;">
+            <div class="modal-header">
+                <div class="modal-title" id="modal-user-title">👤 Yangi Xodim Qo'shish</div>
+                <div class="modal-close" onclick="closeModal('modal-user')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="user-edit-id" value="">
+                <div class="form-row" id="user-username-row">
+                    <div class="form-group">
+                        <label>Login (Familiya.Ism, masalan: ergashev.a) *:</label>
+                        <input type="text" id="user-input-username" class="form-control" placeholder="Masalan: ergashev.a yoki ergashev.alisher" required>
+                    </div>
+                    <div class="form-group">
+                        <label id="user-password-label">Maxfiy parol *:</label>
+                        <input type="password" id="user-input-password" class="form-control" placeholder="Parolni kiriting">
+                    </div>
+                </div>
+                <div id="user-password-hint" style="display: none; color: #64748b; font-size: 11px; margin-top: -6px; margin-bottom: 8px;">
+                    ℹ️ Parolni o'zgartirmaslik uchun bu maydonni bo'sh qoldiring.
+                </div>
+                <div class="form-group">
+                    <label>F.I.Sh (Xodimning to'liq ismi) *:</label>
+                    <input type="text" id="user-input-fullname" class="form-control" placeholder="Masalan: Alimov Nodir Sobirovich" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Lavozimi / Vazifasi *:</label>
+                        <select id="user-input-role" class="form-control">
+                            <option value="admin">👑 Boshqaruvchi / Administrator</option>
+                            <option value="operator">📊 Bosh buxgalter / Hisobchi</option>
+                            <option value="warehouse">🏭 Ombor mudiri (Zavod omborchisi)</option>
+                            <option value="agent">🚚 Savdo agenti (Buyurtma oluvchi)</option>
+                            <option value="driver">🚛 Haydovchi / Ekspeditor (Yetkazib beruvchi)</option>
+                            <option value="technologist">🥩 Sex texnologi / Usta</option>
+                            <option value="viewer">👁️ Auditor / Kuzatuvchi</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Huquq Darajasi *:</label>
+                        <select id="user-input-permission" class="form-control">
+                            <option value="read_write">✍️ To'liq huquq (Read/Write)</option>
+                            <option value="read_only">🔒 Faqat ko'rish (Read-Only)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" id="user-status-group" style="display: none;">
+                    <label>Faollik holati:</label>
+                    <select id="user-input-status" class="form-control">
+                        <option value="1">Faol (Tizimga kira oladi)</option>
+                        <option value="0">Bloklangan (Tizimga kirish taqiqlangan)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('modal-user')">Bekor qilish</button>
+                <button class="btn-success write-action" onclick="submitUserForm()">✓ Saqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Yangi Yo'nalish Qo'shish / Tahrirlash -->
+    <div id="modal-route" class="modal-overlay">
+        <div class="modal-content" style="max-width: 620px;">
+            <div class="modal-header">
+                <div class="modal-title" id="modal-route-title">🗺️ Yangi Yo'nalish Qo'shish</div>
+                <div class="modal-close" onclick="closeModal('modal-route')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="route-edit-id" value="">
+                
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 6px;">
+                        <label style="margin-bottom: 0;">Yo'nalish Nomi *:</label>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px; background: rgba(59,130,246,0.15); border-color: #3b82f6; color: #60a5fa; font-weight: 600;" onclick="generateAndSetAutoRouteName()" title="Do'kon va haydovchidan avtomat nom yaratish">
+                                🔄 Avto nom (masalan: Havas - Alisher)
+                            </button>
+                            <button type="button" class="btn-primary" style="padding: 3px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px;" onclick="toggleRouteMapPicker()">
+                                🗺️ Kartadan qidirib belgilash
+                            </button>
+                        </div>
+                    </div>
+                    <input type="text" id="route-input-name" class="form-control" placeholder="Masalan: Havas - Alisher" required>
+                </div>
+
+                <!-- Kartadan qidirish va belgilash bloki -->
+                <div id="route-map-picker-container" style="display: none; background: #141722; border: 1px solid var(--erp-border-medium); border-radius: 6px; padding: 12px; margin-bottom: 14px;">
+                    <label style="font-weight: 700; font-size: 11.5px; color: var(--erp-text-bright); margin-bottom: 6px; display: block;">
+                        🗺️ Hudud yoki manzilni qidirib xaritada belgilang:
+                    </label>
+                    <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+                        <input type="text" id="route-search-address" class="form-control" placeholder="Manzil yoki hudud (masalan: Chilonzor bozori, Yunusobod 14)..." onkeydown="if(event.key==='Enter'){searchRouteLocation();event.preventDefault();}">
+                        <button type="button" class="btn-secondary" style="white-space: nowrap; padding: 4px 12px;" onclick="searchRouteLocation()">🔍 Topish</button>
+                    </div>
+                    <div id="route-picker-yandex-map" style="width: 100%; height: 240px; border-radius: 6px; border: 1px solid var(--erp-border-strong);"></div>
+                    <div style="font-size: 11px; color: var(--erp-text-muted); margin-top: 6px;">
+                        💡 <em>Xaritadagi joyga bosing yoki qidiring — manzil va yo'nalish nomi avtomatik taklif qilinadi.</em>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Mas'ul Savdo Agenti *:</label>
+                        <select id="route-input-agent" class="form-control">
+                            <!-- JS orqali to'ldiriladi -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tashrif Kuni *:</label>
+                        <select id="route-input-day" class="form-control">
+                            <option value="Dushanba">Dushanba</option>
+                            <option value="Seshanba">Seshanba</option>
+                            <option value="Chorshanba">Chorshanba</option>
+                            <option value="Payshanba">Payshanba</option>
+                            <option value="Juma">Juma</option>
+                            <option value="Shanba">Shanba</option>
+                            <option value="Har kuni">Har kuni</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Yetkazib beruvchi (Haydovchi / Kuryer) bloki -->
+                <div style="background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.25); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px;">
+                    <label style="font-weight: 700; font-size: 11.5px; color: #10b981; margin-bottom: 6px; display: block;">
+                        🚚 Yetkazib beruvchi xodim (Haydovchi / Kuryer):
+                    </label>
+                    <div class="form-row" style="margin-bottom: 6px;">
+                        <div class="form-group" style="flex: 1.2;">
+                            <label style="font-size: 11px;">Xodimlar ro'yxatidan tanlash:</label>
+                            <select id="route-input-driver-select" class="form-control" onchange="onDriverSelectChange()">
+                                <option value="">-- Haydovchini tanlang --</option>
+                                <option value="sobirov.e" data-name="Собиров Элбек" data-phone="+998 90 123-45-67" selected>Собиров Элбек (Haydovchi / Ekspeditor)</option>
+                                <option value="alimov.n" data-name="Алимов Нодир С." data-phone="+998 93 456-78-90">Алимов Нодир С. (Agent / Haydovchi)</option>
+                                <option value="irgashev.a" data-name="Иргашев Алишер Х." data-phone="+998 97 700-11-22">Иргашев Алишер Х. (Admin / Logistika)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label style="font-size: 11px;">Haydovchi F.I.SH *:</label>
+                            <input type="text" id="route-input-driver-name" class="form-control" value="Собиров Элбек" placeholder="Masalan: Собиров Элбек">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label style="font-size: 11px;">Telefon raqami *:</label>
+                            <input type="text" id="route-input-driver-phone" class="form-control" value="+998 90 123-45-67" placeholder="+998 90 123-45-67">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buyurtma hujjati va Qabul qiluvchi do'konni tanlash bloki -->
+                <div style="background: rgba(37,99,235,0.06); border: 1px solid rgba(37,99,235,0.25); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
+                    <label style="font-weight: 700; font-size: 12px; color: #2563eb; margin-bottom: 8px; display: block;">
+                        📦 Order Document va Qabul qiluvchi Do'konni tanlash:
+                    </label>
+
+                    <!-- Tanlash qatorlari -->
+                    <div class="form-row" style="margin-bottom: 8px;">
+                        <div class="form-group" style="flex: 1.2;">
+                            <label style="font-size: 11px; font-weight: 600;">🏬 Qabul qiluvchi do'kon (Mijoz) *:</label>
+                            <select id="route-picker-customer" class="form-control" onchange="onRoutePickerCustomerChange()">
+                                <option value="">-- Do'konni tanlang --</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1.2;">
+                            <label style="font-size: 11px; font-weight: 600;">📄 Order Document (Buyurtma hujjati) *:</label>
+                            <select id="route-picker-order" class="form-control" onchange="onRoutePickerOrderChange()">
+                                <option value="">-- Buyurtma xujjatini tanlang --</option>
+                            </select>
+                            <input type="text" id="route-picker-custom-order" class="form-control" placeholder="Yangi hujjat raqami (masalan: ORD-PM-104)..." style="display: none; margin-top: 4px;">
+                        </div>
+                    </div>
+
+                    <div class="form-row" style="margin-bottom: 8px;">
+                        <div class="form-group" style="flex: 1;">
+                            <label style="font-size: 11px;">👤 Qabul qiluvchi shaxs (F.I.SH):</label>
+                            <input type="text" id="route-picker-receiver-name" class="form-control" placeholder="Masalan: Rustamov Jasur">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label style="font-size: 11px;">📞 Qabul qiluvchi telefoni:</label>
+                            <input type="text" id="route-picker-receiver-phone" class="form-control" placeholder="Masalan: +998 71 205-00-55">
+                        </div>
+                        <div class="form-group" style="flex: 0.9;">
+                            <label style="font-size: 11px;">💰 Summa (UZS):</label>
+                            <input type="number" id="route-picker-order-amount" class="form-control" placeholder="0" value="0">
+                        </div>
+                        <div class="form-group" style="flex: 0.8; display: flex; align-items: flex-end;">
+                            <button type="button" class="btn-primary" style="width: 100%; height: 35px; font-size: 11.5px; font-weight: bold; background: #2563eb; display: flex; align-items: center; justify-content: center; gap: 4px;" onclick="addOrderStopToRoute()">
+                                ➕ Biriktirish
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Biriktirilgan buyurtmalar jadvali -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; margin-bottom: 6px;">
+                        <span style="font-weight: 700; font-size: 11.5px; color: var(--erp-text-bright);">
+                            📋 Marshrutga biriktirilgan buyurtmalar va do'konlar:
+                        </span>
+                        <span style="font-size: 11px; color: var(--erp-text-muted);">
+                            Tanlangan: <strong id="route-orders-selected-count" style="color: #2563eb;">0</strong> ta | Summa: <strong id="route-orders-selected-sum" style="color: #16a34a;">0 UZS</strong>
+                        </span>
+                    </div>
+
+                    <div id="route-attached-stops-container" style="max-height: 180px; overflow-y: auto; border: 1px solid var(--erp-border-medium); border-radius: 4px; padding: 6px; background: var(--erp-bg-surface);">
+                        <!-- JS orqali to'ldiriladi -->
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Xaritadagi belgilar rangi:</label>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <input type="color" id="route-input-color" value="#2563eb" style="width: 50px; height: 36px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer;">
+                            <span id="route-color-hex" style="font-size: 12px; color: #64748b;">#2563eb</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Tavsif / Hudud:</label>
+                        <input type="text" id="route-input-desc" class="form-control" placeholder="Masalan: Yunusobod 1-19 mavzelar">
+                    </div>
+                </div>
+
+                <!-- Telegramga avtomat yuborish checkbox -->
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; background: rgba(2,132,199,0.08); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(2,132,199,0.3); margin-top: 4px;">
+                    <input type="checkbox" id="route-input-send-telegram" checked style="width: 16px; height: 16px;">
+                    <span style="font-size: 12px; font-weight: 600; color: var(--erp-text-bright);">
+                        ✈️ Saqlangach, Telegram Bot (@Promeat_roadmapbot) ga ushbu marshrut va do'konlar ro'yxatini jo'natish
+                    </span>
+                </label>
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+                <button type="button" id="btn-route-modal-delete" class="btn-secondary write-action" style="display: none; background: rgba(220,38,38,0.12); color: #ef4444; border-color: rgba(220,38,38,0.35); font-weight: 600;" onclick="deleteRouteFromModal()">
+                    🗑️ Marshrutni o'chirish
+                </button>
+                <div style="display: flex; gap: 8px; margin-left: auto;">
+                    <button type="button" class="btn-secondary" onclick="closeModal('modal-route')">Bekor qilish</button>
+                    <button type="button" class="btn-success write-action" onclick="submitRouteForm()">✓ Saqlash</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Marshrut Holati va Izohi (Qisman qaytarildi) -->
+    <div id="modal-route-comment" class="modal-overlay">
+        <div class="modal-content" style="max-width: 520px;">
+            <div class="modal-header">
+                <div class="modal-title">💬 Marshrut Holati va Izohi</div>
+                <div class="modal-close" onclick="closeModal('modal-route-comment')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="route-comment-modal-id" value="">
+                <div class="form-group">
+                    <label style="color: var(--erp-text-muted); font-size: 11.5px; text-transform: uppercase;">🗺️ Marshrut:</label>
+                    <div id="route-comment-modal-name" style="font-weight: 700; font-size: 15px; color: #38bdf8; margin-bottom: 8px;">-</div>
+                </div>
+                <div class="form-group">
+                    <label>Holatni tanlang:</label>
+                    <select id="route-comment-modal-status" class="form-control" style="width: 100%; padding: 8px 12px; font-weight: 600;" onchange="handleRouteStatusChangeInModal(this.value)">
+                        <option value="Qisman qaytarildi">⚠️ Qisman qaytarildi</option>
+                        <option value="Yakunlandi">✅ Yakunlandi (Yetkazildi)</option>
+                        <option value="To'liq qaytarildi">❌ To'liq qaytarildi</option>
+                        <option value="Jarayonda">⏳ Jarayonda</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label id="route-comment-label">Qaytarilish sababi / Izoh (Kommentariya) *:</label>
+                    <div style="display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px;">
+                        <button type="button" class="btn-secondary" style="font-size: 11px; padding: 2px 7px;" onclick="setPresetComment('Mahsulot shikastlangan yoki yaroqsiz holatda kelgan')">📦 Yaroqsiz mahsulot</button>
+                        <button type="button" class="btn-secondary" style="font-size: 11px; padding: 2px 7px;" onclick="setPresetComment('Mijozning naqd/plastik mablag\'i yetmadi (qarzga berilmadi)')">💰 Puli yetmadi</button>
+                        <button type="button" class="btn-secondary" style="font-size: 11px; padding: 2px 7px;" onclick="setPresetComment('Do\'kon buyurtmaning bir qismini qabul qildi, qolgani qaytdi')">🏢 Qisman qabul</button>
+                        <button type="button" class="btn-secondary" style="font-size: 11px; padding: 2px 7px;" onclick="setPresetComment('Yetkazib berish kechikkanligi sababli rad etildi')">⏰ Kechikkan</button>
+                    </div>
+                    <textarea id="route-comment-modal-text" class="form-control" rows="4" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--erp-border-subtle); background: var(--erp-bg-input, #0f172a); color: var(--erp-text-main, #fff); font-size: 13px;" placeholder="Masalan: 3 kg servelat ezilgan, do'kon qolganini qabul qildi..."></textarea>
+                    <div style="font-size: 11px; color: var(--erp-text-muted); margin-top: 5px;">
+                        💡 Ushbu izoh darhol <strong>Dashboard (Bosh sahifa)</strong>, Telegram va buyurtmalar jurnalida ko'rinadi.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" class="btn-secondary" onclick="closeModal('modal-route-comment')">Bekor qilish</button>
+                <button type="button" class="btn-primary write-action" onclick="submitRouteCommentModal()">💾 Saqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Telegram Bot Sozlamalari -->
+    <div id="modal-telegram-settings" class="modal-overlay">
+        <div class="modal-box" style="max-width: 580px;">
+            <div class="modal-header">
+                <div class="modal-title">⚙️ Telegram Bot Sozlamalari (@Promeat_roadmapbot)</div>
+                <div class="modal-close" onclick="closeModal('modal-telegram-settings')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <div style="background: rgba(2,132,199,0.08); border-left: 3px solid #0284c7; padding: 10px; border-radius: 4px; margin-bottom: 14px; font-size: 12px; color: var(--erp-text-secondary);">
+                    🤖 <strong>Telegram Bot:</strong> <a href="https://t.me/Promeat_roadmapbot" target="_blank" style="color: #0284c7; font-weight: bold;">@Promeat_roadmapbot</a><br>
+                    Marshrutlar yaratilganda yoki jo'natilganda, haydovchi ismi, telefoni, buyurtma raqamlari va qabul qiluvchi shaxslar ko'rsatilgan xabar ushbu bot orqali tanlangan chat/guruhga boradi.
+                </div>
+
+                <div class="form-group">
+                    <label>Telegram Bot Token *:</label>
+                    <input type="text" id="tg-input-token" class="form-control" value="8991205092:AAGGrNpPYD-Kpf54xlxXGdavcwcxO0Y56OU" required>
+                    <small style="color: var(--erp-text-muted); font-size: 11px;">BotFather tomonidan berilgan maxfiy token</small>
+                </div>
+
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <label style="margin-bottom: 0;">Telegram Chat ID (Guruh yoki Haydovchi IDsi) *:</label>
+                        <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 11px;" onclick="autoDetectTelegramChat()">
+                            🔍 Avtomat aniqlash
+                        </button>
+                    </div>
+                    <input type="text" id="tg-input-chat-id" class="form-control" placeholder="Masalan: -100123456789 yoki 123456789">
+                    <small style="color: var(--erp-text-muted); font-size: 11px;">
+                        💡 <em>Agar Chat ID ni bilmasangiz, Telegramda <a href="https://t.me/Promeat_roadmapbot" target="_blank" style="color:#0284c7;">@Promeat_roadmapbot</a> ga kirib <code>/start</code> bosing va "Avtomat aniqlash" tugmasini bosing!</em>
+                    </small>
+                </div>
+
+                <div id="tg-test-result-box" style="display: none; padding: 10px; border-radius: 6px; font-size: 12px; margin-top: 10px;"></div>
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: space-between;">
+                <button type="button" class="btn-secondary" onclick="testTelegramConnection()">🔔 Aloqani sinash (Test Ping)</button>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn-secondary" onclick="closeModal('modal-telegram-settings')">Yopish</button>
+                    <button class="btn-primary" onclick="submitTelegramSettings()">✓ Saqlash</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Marshrutni Telegramga Jo'natish (Dispatcher) -->
+    <div id="modal-telegram-dispatch" class="modal-overlay">
+        <div class="modal-box" style="max-width: 620px;">
+            <div class="modal-header">
+                <div class="modal-title">✈️ Marshrutni Telegramga Jo'natish</div>
+                <div class="modal-close" onclick="closeModal('modal-telegram-dispatch')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="dispatch-route-id" value="">
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1.5;">
+                        <label>Marshrutni tanlang:</label>
+                        <select id="dispatch-route-select" class="form-control" onchange="onDispatchRouteChange()">
+                            <!-- JS orqali to'ldiriladi -->
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>Telegram Chat ID:</label>
+                        <input type="text" id="dispatch-chat-id" class="form-control" placeholder="Bo'sh bo'lsa standart chatga">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label style="font-weight: 700; margin-bottom: 4px; display: block;">Xabar matni ko'rinishi (Telegram Preview):</label>
+                    <pre id="dispatch-message-preview" style="background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 6px; font-family: monospace; font-size: 12px; line-height: 1.45; white-space: pre-wrap; max-height: 240px; overflow-y: auto; border: 1px solid var(--erp-border-medium);"></pre>
+                </div>
+
+                <div id="dispatch-status-alert" style="display: none; padding: 10px; border-radius: 6px; font-size: 12px; margin-top: 10px;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('modal-telegram-dispatch')">Bekor qilish</button>
+                <button class="btn-primary" style="background: #0284c7;" onclick="submitTelegramDispatch()">✈️ Hozir jo'natish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Yangi Do'kon (Savdo Nuqtasi) va Xaritadan Belgilash -->
+    <div id="modal-customer-location" class="modal-overlay">
+        <div class="modal-content" style="max-width: 650px;">
+            <div class="modal-header">
+                <div class="modal-title" id="modal-customer-title">📍 Do'kon (Savdo nuqtasi) va Xarita lokatsiyasi</div>
+                <div class="modal-close" onclick="closeModal('modal-customer-location')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="customer-edit-id" value="">
+                <div class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        <label>Do'kon / Mijoz nomi *:</label>
+                        <input type="text" id="cust-input-name" class="form-control" placeholder="Masalan: Karvon Supermarket" required>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>Tegishli Yo'nalish *:</label>
+                        <select id="cust-input-route" class="form-control">
+                            <!-- JS orqali to'ldiriladi -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Telefon raqam:</label>
+                        <input type="text" id="cust-input-phone" class="form-control" placeholder="+998 90 123 45 67">
+                    </div>
+                    <div class="form-group">
+                        <label>Tashrif tartib raqami (Ketma-ketlik):</label>
+                        <input type="number" id="cust-input-order" class="form-control" value="1" min="1">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Aniq Manzil:</label>
+                    <input type="text" id="cust-input-address" class="form-control" placeholder="Masalan: Yunusobod tumani, Amir Temur ko'chasi, 45-uy">
+                </div>
+
+                <!-- Xaritadan tanlash bloki -->
+                <div class="form-group">
+                    <label style="display: flex; justify-content: space-between;">
+                        <span>🗺️ Xaritadan lokatsiyani tanlang (Yandex Maps):</span>
+                        <span style="font-size: 11px; color: #2563eb; cursor: pointer;" onclick="geolocateCurrentPosition()">📍 Mening joylashuvim</span>
+                    </label>
+                    <div id="picker-yandex-map" class="map-picker-box">
+                        <!-- Yandex Map orqali koordinata tanlash -->
+                    </div>
+                    <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
+                        💡 <em>Xaritadagi istalgan joyga bosing — qizil belgi ko'chadi va koordinatalar avtomatik kiritiladi.</em>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Kenglik (Latitude) GPS:</label>
+                        <input type="number" step="0.000001" id="cust-input-lat" class="form-control" value="41.311081" oninput="updatePickerPinFromInputs()">
+                    </div>
+                    <div class="form-group">
+                        <label>Uzunlik (Longitude) GPS:</label>
+                        <input type="number" step="0.000001" id="cust-input-lon" class="form-control" value="69.240562" oninput="updatePickerPinFromInputs()">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Boshlang'ich qarz balansi (so'm):</label>
+                        <input type="number" id="cust-input-debt" class="form-control" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>INN (Soliq to'lovchi kodi):</label>
+                        <input type="text" id="cust-input-inn" class="form-control" placeholder="123456789">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('modal-customer-location')">Bekor qilish</button>
+                <button class="btn-success write-action" onclick="submitCustomerLocationForm()">✓ Saqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Skriptlar -->
+    <script src="/js/app.js?v=2.5"></script>
+    <script>
+        async function submitNewProduct() {
+            const data = {
+                code_1c: document.getElementById("new-prod-c1").value,
+                barcode: document.getElementById("new-prod-barcode").value,
+                name: document.getElementById("new-prod-name").value,
+                category: document.getElementById("new-prod-cat").value,
+                unit: document.getElementById("new-prod-unit").value,
+                cost_price: document.getElementById("new-prod-cost").value,
+                price: document.getElementById("new-prod-price").value,
+                wholesale_price: document.getElementById("new-prod-ws").value,
+                initial_stock: document.getElementById("new-prod-stock").value
+            };
+            if (!data.name || !data.price) {
+                alert("Mahsulot nomi va sotuv narxini kiriting!");
+                return;
+            }
+            const res = await fetch("/api/products", {
+                method: "POST",
+                headers: getAuthHeaders(),
+                body: JSON.stringify(data)
+            });
+            const json = await res.json();
+            if (json.status === "success") {
+                alert("Yangi mahsulot saqlandi!");
+                closeModal("modal-product");
+                loadProducts();
+                loadStock();
+                loadAllPrerequisites();
+            } else {
+                alert("Xatolik: " + json.message);
+            }
+        }
+
+        async function submitNewSupplier() {
+            const data = {
+                name: document.getElementById("new-sup-name").value,
+                phone: document.getElementById("new-sup-phone").value,
+                inn: document.getElementById("new-sup-inn").value,
+                contact_person: document.getElementById("new-sup-contact").value,
+                current_debt: document.getElementById("new-sup-debt").value
+            };
+            if (!data.name) {
+                alert("Ta'minlovchi korxona nomini kiriting!");
+                return;
+            }
+            const res = await fetch("/api/suppliers", {
+                method: "POST",
+                headers: getAuthHeaders(),
+                body: JSON.stringify(data)
+            });
+            const json = await res.json();
+            if (json.status === "success") {
+                alert("Ta'minlovchi saqlandi!");
+                closeModal("modal-supplier");
+                loadSuppliers();
+                loadDashboard();
+                loadAllPrerequisites();
+            } else {
+                alert("Xatolik: " + json.message);
+            }
+        }
+    </script>
+
+    <!-- 8. Hujjat Shablonlari Modali (Word, Excel, Blankalar) -->
+    <div id="modal-templates" class="modal-overlay">
+        <div class="modal-box" style="width: 650px;">
+            <div class="modal-header">
+                <div class="modal-title">📑 Standart Hujjat Shablonlari va Blankalar</div>
+                <div class="modal-close" onclick="closeModal('modal-templates')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 12px; color: var(--erp-text-muted); margin-bottom: 14px;">
+                    Quyidagi rasmiy blanka va andozalarni to'g'ridan-to'g'ri Word yoki Excel formatida yuklab olishingiz mumkin:
+                </p>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: #171b26; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--erp-border-subtle); flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <strong style="color: #ffffff; font-size: 13px;">1. Promeat Buyurtma Nakladnoyi (Tovarlar schyoti)</strong>
+                            <div style="font-size: 11px; color: var(--erp-text-muted);">Savdo agenti va mijoz o'rtasidagi rasmiy sotuv hujjati</div>
+                        </div>
+                        <div style="display: flex; gap: 6px;">
+                            <button class="btn-primary" onclick="downloadTemplateDoc('nakladnoy', 'word')" style="padding: 4px 10px; font-size: 11.5px;">📄 Word</button>
+                            <button class="btn-secondary" onclick="downloadTemplateDoc('nakladnoy', 'excel')" style="padding: 4px 10px; font-size: 11.5px;">📊 Excel</button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: #171b26; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--erp-border-subtle); flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <strong style="color: #ffffff; font-size: 13px;">2. Go'sht Xom-ashyosi Kirim Hujjati (Kirim nakladnoyi)</strong>
+                            <div style="font-size: 11px; color: var(--erp-text-muted);">Ta'minlovchidan omborga go'sht qabul qilish dalolatnomasi</div>
+                        </div>
+                        <div style="display: flex; gap: 6px;">
+                            <button class="btn-primary" onclick="downloadTemplateDoc('kirim', 'word')" style="padding: 4px 10px; font-size: 11.5px;">📄 Word</button>
+                            <button class="btn-secondary" onclick="downloadTemplateDoc('kirim', 'excel')" style="padding: 4px 10px; font-size: 11.5px;">📊 Excel</button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: #171b26; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--erp-border-subtle); flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <strong style="color: #ffffff; font-size: 13px;">3. Ta'minlovchilar Akt Sverkasi (Solishtirma dalolatnoma)</strong>
+                            <div style="font-size: 11px; color: var(--erp-text-muted);">O'zaro hisob-kitoblar va qarzdorlikni solishtirish hujjati</div>
+                        </div>
+                        <div style="display: flex; gap: 6px;">
+                            <button class="btn-primary" onclick="downloadTemplateDoc('akt_sverka', 'word')" style="padding: 4px 10px; font-size: 11.5px;">📄 Word</button>
+                            <button class="btn-secondary" onclick="downloadTemplateDoc('akt_sverka', 'excel')" style="padding: 4px 10px; font-size: 11.5px;">📊 Excel</button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: #171b26; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--erp-border-subtle); flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <strong style="color: #ffffff; font-size: 13px;">4. Mahsulotlar Narxnomasi (Prays-list)</strong>
+                            <div style="font-size: 11px; color: var(--erp-text-muted);">Barcha go'sht va kolbasa mahsulotlari narxlari ro'yxati</div>
+                        </div>
+                        <div style="display: flex; gap: 6px;">
+                            <button class="btn-primary" onclick="downloadTemplateDoc('prays', 'word')" style="padding: 4px 10px; font-size: 11.5px;">📄 Word</button>
+                            <button class="btn-secondary" onclick="downloadTemplateDoc('prays', 'excel')" style="padding: 4px 10px; font-size: 11.5px;">📊 Excel</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('modal-templates')">Yopish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. Parol Almashtirish Modali (Change Password Modal) -->
+    <div id="modal-change-password" class="modal-overlay">
+        <div class="modal-box" style="width: 440px;">
+            <div class="modal-header">
+                <div class="modal-title">🔑 Parol almashtirish (Сменить пароль)</div>
+                <div class="modal-close" onclick="closeModal('modal-change-password')">&times;</div>
+            </div>
+            <div class="modal-body">
+                <div style="font-size: 12px; color: var(--erp-text-muted); margin-bottom: 12px; background: rgba(56, 189, 248, 0.08); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.2);">
+                    Joriy foydalanuvchi: <strong id="change-pass-user-display" style="color: var(--erp-accent-cyan);">Иргашев А.Х.</strong>
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px;">Yangi parol *:</label>
+                    <input type="password" id="input-new-password" class="form-control" placeholder="Yangi parolni kiriting (kamida 3 ta belgi)" style="width: 100%; box-sizing: border-box;">
+                </div>
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px;">Yangi parolni tasdiqlang *:</label>
+                    <input type="password" id="input-confirm-password" class="form-control" placeholder="Yangi parolni qayta kiriting" style="width: 100%; box-sizing: border-box;">
+                </div>
+                <div id="change-pass-error" style="display: none; color: #ef4444; font-size: 12px; margin-bottom: 8px; font-weight: 600;"></div>
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button class="btn-secondary" onclick="closeModal('modal-change-password')">Bekor qilish</button>
+                <button class="btn-primary" onclick="submitChangePassword()" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);">✓ Saqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal (Avtorizatsiya oynasi) -->
+    <div id="login-modal" class="login-overlay" style="display: none;">
+        <div class="login-card">
+            <div class="login-header">
+                <img src="/img/promeat_logo.png" alt="PROMEAT" class="login-logo">
+                <div class="login-title">PROMEAT ERP 2.0</div>
+                <div class="login-subtitle">Go'sht va Kolbasa Zavodi Boshqaruv Tizimi</div>
+            </div>
+            <div class="login-body">
+                <form id="login-form" onsubmit="handleLoginSubmit(event)">
+                    <div class="login-form-group">
+                        <div class="login-label-row">
+                            <label for="login-username" style="margin-bottom: 0;">👤 Xodim Logini (Familiya.Ism)</label>
+                            <div class="login-quick-select-wrap">
+                                <select id="login-quick-select" class="login-tag-select" onchange="handleQuickUserSelect(this.value)" title="Tezkor xodimni tanlash">
+                                    <option value="">⚡ Xodimni tanlash (Drop)...</option>
+                                    <option value="irgashev.a|admin123">👑 Иргашев А. (Admin)</option>
+                                    <option value="karimova.z|karimova123">📊 Каримова З. (Buxgalter)</option>
+                                    <option value="tursunov.d|tursunov123">🏭 Турсунов Д. (Ombor)</option>
+                                    <option value="alimov.n|alimov123">🚚 Алимов Н. (Savdo agenti)</option>
+                                    <option value="sobirov.e|sobirov123">🚛 Собиров Э. (Haydovchi)</option>
+                                    <option value="rahmonov.o|viewer123">👁️ Раҳмонов О. (Auditor)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <input type="text" id="login-username" class="login-input" placeholder="Masalan: irgashev.a yoki ergashev.alisher" required autocomplete="username">
+                    </div>
+                    <div class="login-form-group">
+                        <label for="login-password">🔑 Maxfiy parol</label>
+                        <input type="password" id="login-password" class="login-input" placeholder="Parolni kiriting" required autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="login-submit-btn" id="login-submit-btn">🚀 Tizimga Kirish</button>
+                </form>
+
+                <div class="login-demo-roles">
+                    <button type="button" class="login-demo-toggle-btn" id="demo-toggle-btn" onclick="toggleDemoRoles()">
+                        <span class="demo-toggle-left">
+                            <span class="demo-toggle-icon">⚡</span>
+                            <span>Tezkor sinov xodimlari</span>
+                        </span>
+                        <span class="demo-toggle-tag" id="demo-toggle-tag">Drop / Tag ▾</span>
+                    </button>
+                    
+                    <div id="demo-roles-dropdown" class="demo-roles-dropdown" style="display: none;">
+                        <div class="demo-tags-container">
+                            <button type="button" class="demo-tag-btn tag-admin" onclick="fillLoginForm('irgashev.a', 'admin123')">
+                                <span class="tag-icon">👑</span>
+                                <span class="tag-title">irgashev.a</span>
+                                <span class="tag-badge">Admin</span>
+                            </button>
+                            <button type="button" class="demo-tag-btn tag-buxgalter" onclick="fillLoginForm('karimova.z', 'karimova123')">
+                                <span class="tag-icon">📊</span>
+                                <span class="tag-title">karimova.z</span>
+                                <span class="tag-badge">Buxgalter</span>
+                            </button>
+                            <button type="button" class="demo-tag-btn tag-ombor" onclick="fillLoginForm('tursunov.d', 'tursunov123')">
+                                <span class="tag-icon">🏭</span>
+                                <span class="tag-title">tursunov.d</span>
+                                <span class="tag-badge">Ombor</span>
+                            </button>
+                            <button type="button" class="demo-tag-btn tag-agent" onclick="fillLoginForm('alimov.n', 'alimov123')">
+                                <span class="tag-icon">🚚</span>
+                                <span class="tag-title">alimov.n</span>
+                                <span class="tag-badge">Savdo</span>
+                            </button>
+                            <button type="button" class="demo-tag-btn tag-haydovchi" onclick="fillLoginForm('sobirov.e', 'sobirov123')">
+                                <span class="tag-icon">🚛</span>
+                                <span class="tag-title">sobirov.e</span>
+                                <span class="tag-badge">Haydovchi</span>
+                            </button>
+                            <button type="button" class="demo-tag-btn tag-viewer" onclick="fillLoginForm('rahmonov.o', 'viewer123')">
+                                <span class="tag-icon">👁️</span>
+                                <span class="tag-title">rahmonov.o</span>
+                                <span class="tag-badge">Auditor</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Server Sozlamalari va Jonli Aloqa Modali -->
+    <div id="modal-server-config" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 520px; background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px; padding: 24px; color: #f8fafc;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 18px;">
+                <div style="font-size: 16px; font-weight: 800; color: #38bdf8; display: flex; align-items: center; gap: 8px;">
+                    <span>🌐</span> <span>Server Sozlamalari (Jonli Aloqa)</span>
+                </div>
+                <button type="button" onclick="closeModal('modal-server-config')" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer;">&times;</button>
+            </div>
+            <div style="font-size: 12.5px; color: #94a3b8; margin-bottom: 16px; line-height: 1.5;">
+                Ushbu bo'limda PROMEAT ERP markaziy serveri bilan jonli aloqa holatini kuzatishingiz va server manzilini (IP / Domen) sozlashingiz mumkin.
+            </div>
+            
+            <div style="background: #1e293b; padding: 14px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #334155;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span style="color: #94a3b8;">Server Holati:</span>
+                    <span id="modal-server-status-badge" style="font-weight: 700; color: #10b981;">🟢 Online (Bog'langan)</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span style="color: #94a3b8;">Oxirgi sinxronizatsiya:</span>
+                    <span id="modal-server-last-sync" style="font-weight: 600; color: #f8fafc;">-</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: #94a3b8;">Sinxronizatsiya versiyasi:</span>
+                    <span id="modal-server-version-tag" style="font-family: monospace; font-size: 11px; color: #38bdf8;">-</span>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 12px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px;">Asosiy Server Manzili (URL):</label>
+                <input type="text" id="cfg-server-url" style="width: 100%; padding: 9px 12px; background: #1e293b; border: 1px solid #475569; border-radius: 6px; color: #fff; font-size: 13px;" placeholder="http://localhost:8080 yoki http://192.168.1.100:8080">
+                <span style="font-size: 11px; color: #64748b; margin-top: 4px; display: block;">Lokal kompyuter uchun: <code>http://localhost:8080</code>. Tarmoq/ofis serveri uchun: <code>http://[SERVER_IP]:8080</code></span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+                <button type="button" onclick="testServerConnectionNow()" style="padding: 8px 14px; background: #334155; border: 1px solid #475569; border-radius: 6px; color: #f8fafc; font-size: 12px; cursor: pointer;">
+                    ⚡ Aloqani tekshirish
+                </button>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" onclick="closeModal('modal-server-config')" style="padding: 8px 14px; background: #1e293b; border: 1px solid #334155; border-radius: 6px; color: #94a3b8; font-size: 12px; cursor: pointer;">
+                        Yopish
+                    </button>
+                    <button type="button" onclick="saveServerUrlConfig()" style="padding: 8px 16px; background: #0284c7; border: none; border-radius: 6px; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer;">
+                        💾 Saqlash
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Toast Container -->
+    <div id="server-toast-container" class="server-toast-container"></div>
+</body>
+</html>

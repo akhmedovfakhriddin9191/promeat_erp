@@ -1,0 +1,45 @@
+# Database & Live Data (Jonli bazani GitHubga yuklamaslik kerak)
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+data/*.sqlite
+exports/
+imports/
+
+# Logs & Process IDs
+*.log
+server.log
+server.pid
+
+# Large Windows & Binary installers (katta arxivlar)
+windows/dist/
+windows/build_dir/
+Setup_PromeatERP_v2.0.exe
+PromeatERP_v2.0_Windows_Portable.zip
+promeat-erp-docker-ubuntu.tar.gz
+promeat-erp-docker-ubuntu.zip
+promeat-erp-windows-docker.zip
+PromeatERP_Android_Source.zip
+PromeatERP/
+*.exe
+*.o
+*.obj
+
+# Python Cache & Environments
+__pycache__/
+*/**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# System & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

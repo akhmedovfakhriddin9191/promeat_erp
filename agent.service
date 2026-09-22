@@ -1,0 +1,14 @@
+[Unit]
+Description=MD Agent 2.0 Web ERP Service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/agent-web-erp/backend
+ExecStart=/usr/bin/python3 server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

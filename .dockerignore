@@ -1,0 +1,44 @@
+# Git
+.git
+.gitignore
+
+# Windows binaries, runtimes, and installers
+windows/
+*.exe
+*.dll
+*.ico
+*.rc
+*.bat
+
+# Android project
+android/
+
+# Archives and distributions
+*.zip
+*.tar
+*.tar.gz
+*.whl
+
+# Python cache and environments
+__pycache__/
+*/*/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# Temporary and local IDE files
+.system_generated/
+.tempmediaStorage/
+.idea/
+.vscode/
+*.swp
+*~
+
+# Logs and scratch data
+*.log
+scratch/
