@@ -227,6 +227,16 @@ Ushbu rejimda ERP dasturidagi **"1C bilan almashinuv"** sahifasidan 1C server ma
 
 ---
 
+### 📨 `POST /orders` javob formati
+
+ERP har bir buyurtma bo'yicha 1C javobini tekshiradi. `processed_orders` massividagi `status` qiymati `accepted` yoki `saved_draft` bo'lgan buyurtmalargina "1C ga uzatildi" deb belgilanadi va `c1_doc_number` ERP da saqlanadi. Ro'yxatda bo'lmagan yoki boshqa statusdagi buyurtmalar keyingi sinxronlashda qayta yuboriladi.
+
+```json
+{"status": "success", "processed_orders": [{"id": 12, "status": "accepted", "c1_doc_number": "0000-000123"}]}
+```
+
+---
+
 ## 🧪 Sinov Rejimi (Ichki Mock 1C Server)
 
 Agar hozir 1C serveringiz ulanmagan bo'lsa yoki test qilib ko'rmoqchi bo'lsangiz:
@@ -245,10 +255,22 @@ Agar hozir 1C serveringiz ulanmagan bo'lsa yoki test qilib ko'rmoqchi bo'lsangiz
 
 Agar 1C serveringiz tashqaridan so'rov qabul qila olmasa, 1C rejalashtirilgan topshirig'i (Регламентное задание) orqali ERP ga murojaat qilishi mumkin:
 
+> 🔑 **Muhim:** Webhook so'rovlari API kalit bilan himoyalangan. Kalitni ERP dagi **"1C bilan almashinuv"** sahifasidan (🔑 *1C Webhook API kaliti* maydoni) nusxalab oling va har bir so'rovda `X-API-Key` sarlavhasida yuboring. Kalitsiz so'rovlar `401` javobini oladi.
+
 1. **Yangi buyurtmalarni olish:**
    * **URL:** `GET http://<SERVER_IP>:8080/api/1c/webhook/pending-orders`
+   * Qaytarilgan buyurtmalar darhol "1C ga uzatildi" deb belgilanadi (qayta berilmaydi).
 2. **Qoldiq va qarzdorliklarni kiritish:**
    * **URL:** `POST http://<SERVER_IP>:8080/api/1c/webhook/push-stock-and-debts`
+   * Tana (JSON): `{"stock": [{"product_code_1c": "...", "warehouse_code_1c": "...", "quantity": 10}], "supplier_debts": [{"supplier_code_1c": "...", "debt": 1500000}]}`
+
+```bsl
+// 1C dan ERP ga webhook so'rovi namunasi
+Соединение = Новый HTTPСоединение("192.168.1.10", 8080);
+Запрос = Новый HTTPЗапрос("/api/1c/webhook/pending-orders");
+Запрос.Заголовки.Вставить("X-API-Key", "<ERP dagi webhook kaliti>");
+Ответ = Соединение.Получить(Запрос);
+```
 
 ---
 
@@ -262,6 +284,6 @@ Internet yoki to'g'ridan-to'g'ri lokal tarmoq bo'lmagan sharoitda:
 
 ## 🔑 Asosiy Sinxronizatsiya Kalitlari (Matching Keys):
 * **Mahsulotlar:** `code_1c` (masalan, `1C-PRD-001`) yoki `barcode` (shtrix-kod) yoki mahsulot nomi.
-* **Omborlar:** `warehouse_id` (1 - Asosiy zavod ombori).
+* **Omborlar:** avval `warehouse_code_1c`, keyin `warehouse_name`, keyin `warehouse_id`. ERP da topilmagan ombor qoldig'i **yozilmaydi** — u 1C loglarida "topilmagan omborlar" sifatida ko'rsatiladi. Shuning uchun ERP dagi omborlarning 1C kodi yoki nomi 1C dagi bilan bir xil bo'lishi kerak.
 * **Ta'minlovchilar:** `code_1c` (`SUP-1C-01`) yoki `inn` yoki nomi.
 * **Mijozlar:** `inn` yoki `name`.

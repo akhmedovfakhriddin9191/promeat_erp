@@ -161,7 +161,7 @@ class TestHttpRbacEndpoints(tornado.testing.AsyncHTTPTestCase):
         import json
         # 1. Login as viewer
         resp = self.fetch('/api/auth/login', method='POST', body=json.dumps({
-            'username': 'kuzatuvchi', 'password': 'viewer123'
+            'username': 'rahmonov.o', 'password': 'viewer123'
         }))
         self.assertEqual(resp.code, 200)
         v_token = json.loads(resp.body.decode('utf-8'))['token']
@@ -175,7 +175,7 @@ class TestHttpRbacEndpoints(tornado.testing.AsyncHTTPTestCase):
 
         # 3. Login as admin
         resp = self.fetch('/api/auth/login', method='POST', body=json.dumps({
-            'username': 'admin', 'password': 'admin123'
+            'username': 'irgashev.a', 'password': 'admin123'
         }))
         self.assertEqual(resp.code, 200)
         a_token = json.loads(resp.body.decode('utf-8'))['token']
@@ -191,7 +191,7 @@ class TestHttpRbacEndpoints(tornado.testing.AsyncHTTPTestCase):
         import json
         # Admin login
         resp = self.fetch('/api/auth/login', method='POST', body=json.dumps({
-            'username': 'admin', 'password': 'admin123'
+            'username': 'irgashev.a', 'password': 'admin123'
         }))
         admin_token = json.loads(resp.body.decode('utf-8'))['token']
         headers = {'Authorization': f'Bearer {admin_token}', 'Content-Type': 'application/json'}
@@ -225,7 +225,7 @@ class TestHttpRbacEndpoints(tornado.testing.AsyncHTTPTestCase):
         import json
         # Admin login
         resp = self.fetch('/api/auth/login', method='POST', body=json.dumps({
-            'username': 'admin', 'password': 'admin123'
+            'username': 'irgashev.a', 'password': 'admin123'
         }))
         admin_token = json.loads(resp.body.decode('utf-8'))['token']
         headers = {'Authorization': f'Bearer {admin_token}', 'Content-Type': 'application/json'}
@@ -259,7 +259,7 @@ class TestHttpRbacEndpoints(tornado.testing.AsyncHTTPTestCase):
         cust_id = json.loads(resp.body.decode('utf-8'))['customer_id']
 
         # 3. Yo'nalishlarni olish va tekshirish
-        resp = self.fetch('/api/routes', method='GET')
+        resp = self.fetch('/api/routes', method='GET', headers=headers)
         self.assertEqual(resp.code, 200)
         routes = json.loads(resp.body.decode('utf-8'))['data']
         created_route = next((r for r in routes if r['id'] == route_id), None)
@@ -392,7 +392,7 @@ class TestC1ActiveClientAndMock(tornado.testing.AsyncHTTPTestCase):
 
         # Admin login
         resp = self.fetch('/api/auth/login', method='POST', body=json.dumps({
-            'username': 'admin', 'password': 'admin123'
+            'username': 'irgashev.a', 'password': 'admin123'
         }))
         admin_token = json.loads(resp.body.decode('utf-8'))['token']
         headers = {'Authorization': f'Bearer {admin_token}', 'Content-Type': 'application/json'}
@@ -434,7 +434,11 @@ class TestC1ActiveClientAndMock(tornado.testing.AsyncHTTPTestCase):
         self.assertIn("soat oldin", get_relative_time_uz(t_2h))
 
         # API endpoint /api/1c/auto-sync/status tekshiruvi
-        resp = self.fetch('/api/1c/auto-sync/status', method='GET')
+        login = self.fetch('/api/auth/login', method='POST', body=json.dumps({
+            'username': 'irgashev.a', 'password': 'admin123'
+        }))
+        headers = {'Authorization': f"Bearer {json.loads(login.body.decode('utf-8'))['token']}"}
+        resp = self.fetch('/api/1c/auto-sync/status', method='GET', headers=headers)
         self.assertEqual(resp.code, 200)
         data = json.loads(resp.body.decode('utf-8'))
         self.assertEqual(data['status'], 'success')
@@ -450,7 +454,7 @@ class TestC1ActiveClientAndMock(tornado.testing.AsyncHTTPTestCase):
         """Parol almashtirish (change-password) API tekshiruvi"""
         # Login
         resp = self.fetch('/api/auth/login', method='POST', body=json.dumps({
-            'username': 'admin', 'password': 'admin123'
+            'username': 'irgashev.a', 'password': 'admin123'
         }))
         self.assertEqual(resp.code, 200)
         token = json.loads(resp.body.decode('utf-8'))['token']
@@ -594,9 +598,13 @@ class TestC1ActiveClientAndMock(tornado.testing.AsyncHTTPTestCase):
         route_id = r[0]
         route_name = r[1]
         test_comment = "Sinov izohi: 4 kg mahsulot yaroqsiz holatda qaytdi"
+        login = self.fetch('/api/auth/login', method='POST', body=json.dumps({
+            'username': 'irgashev.a', 'password': 'admin123'
+        }))
+        headers = {'Authorization': f"Bearer {json.loads(login.body.decode('utf-8'))['token']}"}
 
         # 1. API orqali holat va izohni yangilash
-        resp = self.fetch(f'/api/routes/{route_id}/status', method='POST', body=json.dumps({
+        resp = self.fetch(f'/api/routes/{route_id}/status', method='POST', headers=headers, body=json.dumps({
             "status": "Qisman qaytarildi",
             "comment": test_comment
         }))
@@ -610,7 +618,7 @@ class TestC1ActiveClientAndMock(tornado.testing.AsyncHTTPTestCase):
         self.assertEqual(r_updated["comment"], test_comment)
 
         # 3. Dashboard API orqali tekshirish
-        resp_dash = self.fetch('/api/dashboard', method='GET')
+        resp_dash = self.fetch('/api/dashboard', method='GET', headers=headers)
         self.assertEqual(resp_dash.code, 200)
         dash_data = json.loads(resp_dash.body.decode('utf-8'))
         self.assertEqual(dash_data["status"], "success")
@@ -620,6 +628,90 @@ class TestC1ActiveClientAndMock(tornado.testing.AsyncHTTPTestCase):
         found = any(item["id"] == route_id and item["comment"] == test_comment for item in returns)
         self.assertTrue(found)
         conn.close()
+
+
+class TestC1IntegrationSecurity(tornado.testing.AsyncHTTPTestCase):
+    """1C integratsiyasi va API xavfsizligi bo'yicha tuzatishlar"""
+    def get_app(self):
+        from server import make_app
+        return make_app()
+
+    def _admin_headers(self):
+        resp = self.fetch('/api/auth/login', method='POST', body=json.dumps({
+            'username': 'irgashev.a', 'password': 'admin123'
+        }))
+        self.assertEqual(resp.code, 200)
+        token = json.loads(resp.body.decode('utf-8'))['token']
+        return {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'}
+
+    def test_01_anonymous_and_forged_tokens_rejected(self):
+        # Tokensiz so'rov
+        resp = self.fetch('/api/products', method='GET')
+        self.assertEqual(resp.code, 401)
+        # Imzosiz (soxta) token
+        resp = self.fetch('/api/products', method='GET', headers={'Authorization': 'Bearer 1:irgashev.a:read_write'})
+        self.assertEqual(resp.code, 401)
+        # Haqiqiy token
+        resp = self.fetch('/api/products', method='GET', headers=self._admin_headers())
+        self.assertEqual(resp.code, 200)
+
+    def test_02_webhook_requires_api_key(self):
+        from database import get_c1_webhook_token
+        resp = self.fetch('/api/1c/webhook/push-stock-and-debts', method='POST', body=json.dumps({}))
+        self.assertEqual(resp.code, 401)
+        resp = self.fetch('/api/1c/webhook/push-stock-and-debts', method='POST',
+                          headers={'X-API-Key': 'noto-gri-kalit'}, body=json.dumps({}))
+        self.assertEqual(resp.code, 401)
+        resp = self.fetch('/api/1c/webhook/push-stock-and-debts', method='POST',
+                          headers={'X-API-Key': get_c1_webhook_token()}, body=json.dumps({}))
+        self.assertEqual(resp.code, 200)
+
+    def test_03_settings_never_return_password(self):
+        from database import get_c1_settings
+        headers = self._admin_headers()
+        resp = self.fetch('/api/1c/settings', method='POST', headers=headers, body=json.dumps({
+            'c1_password': 'maxfiy_parol_1'
+        }))
+        self.assertEqual(resp.code, 200)
+        resp = self.fetch('/api/1c/settings', method='GET', headers=headers)
+        data = json.loads(resp.body.decode('utf-8'))['data']
+        self.assertEqual(data['c1_password'], '')
+        self.assertTrue(data['c1_password_set'])
+        self.assertTrue(data.get('c1_webhook_token'))
+        # Bo'sh parol yuborilsa, eski parol saqlanib qoladi
+        self.fetch('/api/1c/settings', method='POST', headers=headers, body=json.dumps({'c1_password': ''}))
+        self.assertEqual(get_c1_settings()['c1_password'], 'maxfiy_parol_1')
+        self.fetch('/api/1c/settings', method='POST', headers=headers, body=json.dumps({'c1_password': 'sync_pass_123'}))
+
+    def test_04_auto_sync_does_not_swallow_orders_in_active_mode(self):
+        from c1_service import C1ExchangeService
+        conn = get_db_connection()
+        order_id = conn.execute("SELECT id FROM orders ORDER BY id LIMIT 1").fetchone()[0]
+        conn.execute("UPDATE orders SET is_exported_to_1c = 0 WHERE id = ?", (order_id,))
+        conn.commit()
+        C1ExchangeService.perform_auto_sync(export_orders=False)
+        flag = conn.execute("SELECT is_exported_to_1c FROM orders WHERE id = ?", (order_id,)).fetchone()[0]
+        conn.close()
+        self.assertEqual(flag, 0, "Active rejimda faylli eksport buyurtmani belgilamasligi kerak")
+
+    @tornado.testing.gen_test
+    async def test_05_push_orders_marks_only_accepted_and_saves_doc_number(self):
+        from database import save_c1_settings
+        from c1_service import C1ActiveClient
+        save_c1_settings({'c1_server_url': self.get_url('/api/mock-1c'), 'c1_endpoint_orders': '/orders'})
+        conn = get_db_connection()
+        order_id = conn.execute("SELECT id FROM orders ORDER BY id LIMIT 1").fetchone()[0]
+        conn.execute("UPDATE orders SET is_exported_to_1c = 0, c1_doc_number = '' WHERE id = ?", (order_id,))
+        conn.commit()
+        conn.close()
+        res = await self.io_loop.run_in_executor(None, C1ActiveClient.push_orders, [order_id])
+        self.assertTrue(res.get('success'), res.get('error'))
+        self.assertEqual(res.get('orders_pushed'), 1)
+        conn = get_db_connection()
+        row = conn.execute("SELECT is_exported_to_1c, c1_doc_number FROM orders WHERE id = ?", (order_id,)).fetchone()
+        conn.close()
+        self.assertEqual(row[0], 1)
+        self.assertEqual(row[1], f"1C-ZAKAZ-2026-{order_id:04d}")
 
 
 if __name__ == "__main__":

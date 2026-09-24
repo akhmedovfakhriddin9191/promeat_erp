@@ -10,6 +10,30 @@ function getApiBase() {
 let API_BASE = getApiBase();
 let currentUser = null;
 
+// Barcha API so'rovlariga sessiya tokenini avtomatik qo'shish va 401 javobida login oynasini ochish
+const nativeFetch = window.fetch.bind(window);
+window.fetch = async function (input, init = {}) {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    const isApi = url.includes("/api/");
+    const opts = { ...init };
+    if (isApi) {
+        const token = localStorage.getItem("promeat_token");
+        const headers = new Headers(opts.headers || (typeof input !== "string" && input.headers) || {});
+        if (token && !headers.has("Authorization")) {
+            headers.set("Authorization", `Bearer ${token}`);
+        }
+        opts.headers = headers;
+    }
+    const res = await nativeFetch(input, opts);
+    if (isApi && res.status === 401 && !url.includes("/auth/login") && !url.includes("/1c/webhook/")) {
+        localStorage.removeItem("promeat_token");
+        localStorage.removeItem("promeat_user");
+        currentUser = null;
+        openLoginModal();
+    }
+    return res;
+};
+
 function showServerToast(message, type = "info") {
     const container = document.getElementById("server-toast-container");
     if (!container) return;
@@ -177,6 +201,7 @@ async function handleLoginSubmit(event) {
             localStorage.setItem("promeat_user", JSON.stringify(currentUser));
             applyUserPermissions(currentUser);
             closeLoginModal();
+            refreshCurrentActiveView(false);
             alert(`✓ Xush kelibsiz, ${currentUser.full_name}!\n\nSizning rolingiz: ${currentUser.role.toUpperCase()}\nHuquqingiz: ${currentUser.permission === 'read_only' ? 'FAQAT KO\'RISH (Read-Only)' : 'TO\'LIQ HUQUQ (Read/Write)'}`);
         } else {
             alert("Xatolik: " + json.message);
@@ -219,9 +244,7 @@ function applyUserPermissions(user) {
 
 async function initAuth() {
     const savedUser = localStorage.getItem("promeat_user");
-    const savedToken = localStorage.getItem("promeat_token");
-
-    if (savedUser && savedToken) {
+    if (savedUser) {
         try {
             currentUser = JSON.parse(savedUser);
             // Agar saqlangan foydalanuvchi nomida eski '(Boshqaruvchi)' qolgan bo'lsa, tozalaymiz
@@ -230,11 +253,10 @@ async function initAuth() {
                 localStorage.setItem("promeat_user", JSON.stringify(currentUser));
             }
             applyUserPermissions(currentUser);
-            return;
         } catch (e) {}
     }
 
-    // Serverdan tekshirish
+    // Sessiyani serverda tekshirish (token imzosi faqat server tomonida tasdiqlanadi)
     try {
         const res = await fetch(`${API_BASE}/auth/me`);
         const json = await res.json();
@@ -243,17 +265,11 @@ async function initAuth() {
             localStorage.setItem("promeat_user", JSON.stringify(currentUser));
             applyUserPermissions(currentUser);
         } else {
-            // Standart admin
-            currentUser = {
-                id: 1,
-                username: "irgashev.a",
-                full_name: "Иргашев Алишер Х.",
-                role: "admin",
-                permission: "read_write"
-            };
-            localStorage.setItem("promeat_token", "1:irgashev.a:read_write");
-            localStorage.setItem("promeat_user", JSON.stringify(currentUser));
-            applyUserPermissions(currentUser);
+            // Sessiya yo'q yoki eskirgan — login talab qilinadi
+            localStorage.removeItem("promeat_token");
+            localStorage.removeItem("promeat_user");
+            currentUser = null;
+            openLoginModal();
         }
     } catch (e) {
         console.error("Auth me error:", e);
@@ -3571,7 +3587,13 @@ async function loadC1Settings() {
             const enabledInput = document.getElementById("c1-cfg-enabled");
             if (urlInput) urlInput.value = d.c1_server_url || "";
             if (userInput) userInput.value = d.c1_username || "";
-            if (passInput) passInput.value = d.c1_password || "";
+            if (passInput) passInput.value = "";
+            const webhookBox = document.getElementById("c1-webhook-key-box");
+            const webhookInput = document.getElementById("c1-cfg-webhook-token");
+            if (webhookBox && webhookInput && d.c1_webhook_token) {
+                webhookInput.value = d.c1_webhook_token;
+                webhookBox.style.display = "block";
+            }
             if (enabledInput) enabledInput.checked = (d.c1_enabled === "1");
         }
     } catch (e) {

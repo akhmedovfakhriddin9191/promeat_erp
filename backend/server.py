@@ -5,7 +5,7 @@ import time
 import tornado.ioloop
 import tornado.web
 import tornado.httputil
-from database import get_db_connection, init_db, get_c1_settings, save_c1_settings
+from database import get_db_connection, init_db, get_c1_settings, save_c1_settings, make_auth_token, verify_auth_token, get_c1_webhook_token
 from c1_service import C1ExchangeService, C1ActiveClient, EXPORTS_DIR, IMPORTS_DIR
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -14,6 +14,17 @@ DIST_DIR = os.path.join(BASE_DIR, "windows", "dist")
 
 GLOBAL_SYNC_VERSION = int(time.time() * 1000)
 LATEST_SYSTEM_NOTIFICATION = None
+
+# Tizimga kirmasdan (token talab qilinmasdan) ochiq bo'lgan API yo'llari.
+# /api/1c/webhook/ o'zining alohida API kaliti (c1_webhook_token) bilan himoyalangan.
+PUBLIC_API_PREFIXES = (
+    "/api/auth/login",
+    "/api/auth/logout",
+    "/api/auth/me",
+    "/api/system/sync-status",
+    "/api/mock-1c/",
+    "/api/1c/webhook/",
+)
 
 def bump_sync_version():
     global GLOBAL_SYNC_VERSION
@@ -30,6 +41,25 @@ class BaseHandler(tornado.web.RequestHandler):
     def options(self, *args, **kwargs):
         self.set_status(204)
         self.finish()
+
+    def prepare(self):
+        # Barcha /api/ so'rovlari uchun imzolangan sessiya tokeni talab qilinadi
+        if self.request.method == "OPTIONS":
+            return
+        path = self.request.path
+        if not path.startswith("/api/") or path.startswith(PUBLIC_API_PREFIXES):
+            return
+        user = self.get_current_user()
+        if not user:
+            self.set_status(401)
+            self.finish(json.dumps({"status": "error", "message": "Avval tizimga kiring (login talab qilinadi)!"}))
+            return
+        if self.request.method in ("POST", "PUT", "DELETE", "PATCH") and user.get("permission") == "read_only":
+            self.set_status(403)
+            self.finish(json.dumps({
+                "status": "error",
+                "message": "Sizda ma'lumotlarni o'zgartirish huquqi yo'q! (Faqat ko'rish / Read-only rejimi)"
+            }))
 
     def on_finish(self):
         # Agar ma'lumotlar o'zgartirilgan bo'lsa (POST/PUT/DELETE) va xato bo'lmasa, sinxronizatsiya versiyasini oshiramiz
@@ -56,18 +86,23 @@ class BaseHandler(tornado.web.RequestHandler):
         
         if token:
             try:
-                user_id = int(token.split(":")[0])
-                from database import get_user_by_id
-                user = get_user_by_id(user_id)
-                if user and user.get("is_active"):
-                    return user
+                user_id = verify_auth_token(token)
+                if user_id is not None:
+                    from database import get_user_by_id
+                    user = get_user_by_id(user_id)
+                    if user and user.get("is_active"):
+                        return user
             except Exception:
                 pass
         return None
 
     def require_permission(self, needed="read_write"):
         user = self.get_current_user()
-        if user and user.get("permission") == "read_only" and needed == "read_write":
+        if not user:
+            self.set_status(401)
+            self.write(json.dumps({"status": "error", "message": "Avval tizimga kiring (login talab qilinadi)!"}))
+            return False
+        if user.get("permission") == "read_only" and needed == "read_write":
             self.set_status(403)
             self.write(json.dumps({
                 "status": "error",
@@ -96,8 +131,8 @@ class AuthLoginHandler(BaseHandler):
             self.write(json.dumps({"status": "error", "message": "Noto'g'ri login yoki parol!"}))
             return
         
-        token = f"{user['id']}:{user['username']}:{user['permission']}"
-        self.set_cookie("promeat_session", token, path="/", expires_days=30)
+        token = make_auth_token(user)
+        self.set_cookie("promeat_session", token, path="/", expires_days=30, httponly=True)
         self.write(json.dumps({
             "status": "success",
             "message": f"Xush kelibsiz, {user['full_name']}!",
@@ -1305,14 +1340,14 @@ class C1ImportXmlHandler(BaseHandler):
             self.set_status(400)
             self.write(json.dumps({"status": "error", "message": str(e)}))
 
-class C1ExportExcelStockHandler(tornado.web.RequestHandler):
+class C1ExportExcelStockHandler(BaseHandler):
     def get(self):
         csv_data = C1ExchangeService.generate_excel_csv_catalog_and_stock()
         self.set_header("Content-Type", "text/csv; charset=UTF-8")
         self.set_header("Content-Disposition", "attachment; filename=1c_ombor_qoldiqlari.csv")
         self.write(csv_data.encode("utf-8-sig")) # Excel UTF-8 BOM bilan ochilishi uchun
 
-class C1ExportExcelDebtsHandler(tornado.web.RequestHandler):
+class C1ExportExcelDebtsHandler(BaseHandler):
     def get(self):
         csv_data = C1ExchangeService.generate_excel_csv_supplier_debts()
         self.set_header("Content-Type", "text/csv; charset=UTF-8")
@@ -1402,14 +1437,18 @@ def _run_auto_sync_job():
         return
     AUTO_SYNC_STATE["in_progress"] = True
     try:
-        # 1. Standart faylli almashinuv (CommerceML Hotfolder)
-        res = C1ExchangeService.perform_auto_sync()
+        settings = get_c1_settings()
+        active_enabled = settings.get("c1_enabled") == "1" and bool(settings.get("c1_server_url"))
+
+        # 1. Standart faylli almashinuv (CommerceML Hotfolder).
+        # Active rejim yoqilgan bo'lsa, buyurtmalar HTTP orqali yuboriladi, shuning uchun
+        # bu yerda ularni XML ga chiqarib "eksport qilindi" deb belgilamaymiz.
+        res = C1ExchangeService.perform_auto_sync(export_orders=not active_enabled)
         AUTO_SYNC_STATE["last_sync"] = res["timestamp"]
         AUTO_SYNC_STATE["last_result"] = res
 
         # 2. Active 1C Client rejimi (agar yoqilgan va server URL belgilangan bo'lsa)
-        settings = get_c1_settings()
-        if settings.get("c1_enabled") == "1" and settings.get("c1_server_url"):
+        if active_enabled:
             try:
                 active_res = C1ActiveClient.sync_all()
                 AUTO_SYNC_STATE["last_active_sync"] = active_res
@@ -1503,7 +1542,9 @@ class AutoSyncTriggerHandler(BaseHandler):
     def post(self):
         if not self.require_permission("read_write"):
             return
-        res = C1ExchangeService.perform_auto_sync()
+        settings = get_c1_settings()
+        active_enabled = settings.get("c1_enabled") == "1" and bool(settings.get("c1_server_url"))
+        res = C1ExchangeService.perform_auto_sync(export_orders=not active_enabled)
         AUTO_SYNC_STATE["last_sync"] = res["timestamp"]
         AUTO_SYNC_STATE["last_result"] = res
         self.write(json.dumps({
@@ -1513,7 +1554,26 @@ class AutoSyncTriggerHandler(BaseHandler):
         }))
 
 # 1C Webhook / REST API: 1C HTTP-servisi to'g'ridan-to'g'ri bog'lanishi uchun
-class C1WebhookOrdersHandler(BaseHandler):
+class C1WebhookBaseHandler(BaseHandler):
+    """
+    1C webhook so'rovlari uchun API kalit tekshiruvi.
+    Kalit "X-API-Key" sarlavhasida yoki "?api_key=" parametrida yuboriladi
+    (qiymati: 1C sozlamalaridagi c1_webhook_token). Tizimga kirgan read_write foydalanuvchiga ham ruxsat.
+    """
+    def prepare(self):
+        if self.request.method == "OPTIONS":
+            return
+        import hmac
+        supplied = self.request.headers.get("X-API-Key") or self.get_query_argument("api_key", "")
+        if supplied and hmac.compare_digest(supplied, get_c1_webhook_token()):
+            return
+        user = self.get_current_user()
+        if user and user.get("permission") == "read_write":
+            return
+        self.set_status(401)
+        self.finish(json.dumps({"status": "error", "message": "1C webhook API kaliti noto'g'ri yoki yuborilmagan (X-API-Key)"}))
+
+class C1WebhookOrdersHandler(C1WebhookBaseHandler):
     """1C serveri buyurtmalarni HTTP GET orqali avtomat tortib olishi uchun"""
     def get(self):
         conn = get_db_connection()
@@ -1552,7 +1612,7 @@ class C1WebhookOrdersHandler(BaseHandler):
             "data": orders_list
         }))
 
-class C1WebhookPushStockDebtsHandler(BaseHandler):
+class C1WebhookPushStockDebtsHandler(C1WebhookBaseHandler):
     """1C serveri qoldiqlar va qarzdorlikni HTTP POST orqali yuborishi uchun"""
     def post(self):
         body = self.get_json_body()
@@ -1583,7 +1643,7 @@ class C1WebhookPushStockDebtsHandler(BaseHandler):
                     s_code = debt.get("supplier_code_1c")
                     amt = float(debt.get("debt", 0))
                     cursor.execute("UPDATE suppliers SET current_debt = ? WHERE code_1c = ?", (amt, s_code))
-                    stats["debts_updated"] += 1
+                    stats["debts_updated"] += cursor.rowcount
 
             conn.commit()
             conn.close()
@@ -1607,19 +1667,35 @@ class C1WebhookPushStockDebtsHandler(BaseHandler):
 
 # ----------------- Active 1C Client API Handlers -----------------
 class C1SettingsHandler(BaseHandler):
-    def get(self):
+    def _public_settings(self):
+        # Parol hech qachon javobda qaytarilmaydi; webhook kaliti faqat read_write foydalanuvchiga ko'rsatiladi
         settings = get_c1_settings()
-        self.write(json.dumps({"status": "success", "data": settings}))
+        settings["c1_password_set"] = bool(settings.get("c1_password"))
+        settings["c1_password"] = ""
+        user = self.get_current_user()
+        if user and user.get("permission") == "read_write":
+            settings["c1_webhook_token"] = get_c1_webhook_token()
+        else:
+            settings.pop("c1_webhook_token", None)
+        return settings
+
+    def get(self):
+        self.write(json.dumps({"status": "success", "data": self._public_settings()}))
 
     def post(self):
         if not self.require_permission("read_write"):
             return
         body = self.get_json_body()
+        # Bo'sh parol yuborilsa, mavjud parol saqlanib qoladi; webhook kaliti bu yerda o'zgartirilmaydi
+        if not body.get("c1_password"):
+            body.pop("c1_password", None)
+        body.pop("c1_webhook_token", None)
+        body.pop("c1_password_set", None)
         save_c1_settings(body)
         self.write(json.dumps({
             "status": "success",
             "message": "1C ulanish sozlamalari muvaffaqiyatli saqlandi!",
-            "data": get_c1_settings()
+            "data": self._public_settings()
         }))
 
 class C1ClientPingHandler(BaseHandler):

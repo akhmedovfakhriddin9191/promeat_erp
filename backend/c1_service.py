@@ -410,10 +410,11 @@ class C1ExchangeService:
         return output.getvalue()
 
     @staticmethod
-    def perform_auto_sync() -> dict:
+    def perform_auto_sync(export_orders: bool = True) -> dict:
         """
         Avtomatik foniy sinxronizatsiya:
-        1. 1C ga hali bormagan yangi buyurtmalarni avtomatik XML qilib chiqaradi va eksport papkasiga joylaydi.
+        1. 1C ga hali bormagan yangi buyurtmalarni avtomatik XML qilib chiqaradi va eksport papkasiga joylaydi
+           (export_orders=False bo'lsa o'tkazib yuboriladi — Active Client rejimida buyurtmalar HTTP orqali yuboriladi).
         2. Ta'minlovchilar kirim hujjatlarini chiqaradi.
         3. Imports (hotfolder) papkasida 1C dan kelgan yangi XML fayllar bo'lsa, avtomatik o'qib qoldiq va qarzlarni yangilaydi.
         """
@@ -421,7 +422,7 @@ class C1ExchangeService:
         cursor = conn.cursor()
 
         # 1. Eksport qilinmagan buyurtmalarni aniqlash
-        pending_orders = cursor.execute("SELECT id FROM orders WHERE is_exported_to_1c = 0").fetchall()
+        pending_orders = cursor.execute("SELECT id FROM orders WHERE is_exported_to_1c = 0").fetchall() if export_orders else []
         exported_orders_count = 0
         if pending_orders:
             order_ids = [r["id"] for r in pending_orders]
@@ -565,6 +566,26 @@ class C1ActiveClient:
             }
 
     @staticmethod
+    def _resolve_warehouse_id(cursor, stk: dict):
+        """1C dan kelgan ombor yozuvini ERP omboriga moslash: avval code_1c, keyin nomi, keyin ID bo'yicha."""
+        w_code = str(stk.get("warehouse_code_1c") or "").strip()
+        if w_code:
+            row = cursor.execute("SELECT id FROM warehouses WHERE code_1c = ?", (w_code,)).fetchone()
+            if row:
+                return row["id"]
+        w_name = str(stk.get("warehouse_name") or "").strip()
+        if w_name:
+            row = cursor.execute("SELECT id FROM warehouses WHERE name = ?", (w_name,)).fetchone()
+            if row:
+                return row["id"]
+        w_id = stk.get("warehouse_id")
+        if w_id:
+            row = cursor.execute("SELECT id FROM warehouses WHERE id = ?", (w_id,)).fetchone()
+            if row:
+                return row["id"]
+        return None
+
+    @staticmethod
     def ping() -> dict:
         """
         1C Server bilan aloqani tekshirish (Ping / Health check).
@@ -624,8 +645,10 @@ class C1ActiveClient:
         stats = {
             "products_created": 0,
             "products_updated": 0,
-            "stock_records_updated": 0
+            "stock_records_updated": 0,
+            "stock_records_skipped": 0
         }
+        unknown_warehouses = set()
 
         for item in products_list:
             code_1c = str(item.get("code_1c") or "").strip()
@@ -676,18 +699,13 @@ class C1ActiveClient:
             stocks = item.get("stocks")
             if isinstance(stocks, list):
                 for stk in stocks:
-                    w_id = stk.get("warehouse_id")
-                    w_name = stk.get("warehouse_name")
                     qty = float(stk.get("quantity") or 0)
-
-                    # Agar warehouse_id berilmagan bo'lsa, nomidan topish
-                    if not w_id and w_name:
-                        w_row = cursor.execute("SELECT id FROM warehouses WHERE name = ?", (w_name,)).fetchone()
-                        if w_row:
-                            w_id = w_row["id"]
+                    w_id = C1ActiveClient._resolve_warehouse_id(cursor, stk)
                     if not w_id:
-                        # Standart asosiy ombor (id=1)
-                        w_id = 1
+                        # Ombor ERP da topilmadi — qoldiqni boshqa omborga noto'g'ri yozmaslik uchun o'tkazib yuboramiz
+                        stats["stock_records_skipped"] += 1
+                        unknown_warehouses.add(str(stk.get("warehouse_code_1c") or stk.get("warehouse_name") or stk.get("warehouse_id") or "?"))
+                        continue
 
                     # Stock jadvalini yangilash
                     stk_row = cursor.execute(
@@ -713,6 +731,11 @@ class C1ActiveClient:
             f"Yangilandi: {stats['products_updated']}, Yangi qo'shildi: {stats['products_created']}, "
             f"Qoldiqlar yozildi: {stats['stock_records_updated']}"
         )
+        if unknown_warehouses:
+            details_txt += (
+                f". O'tkazib yuborilgan qoldiqlar: {stats['stock_records_skipped']} "
+                f"(ERP da topilmagan omborlar: {', '.join(sorted(unknown_warehouses))})"
+            )
         cursor.execute("""
             INSERT INTO c1_logs (operation, status, details)
             VALUES ('1C dan qoldiq va narxlarni olish (Active GET)', 'Muvaffaqiyatli', ?)
@@ -910,12 +933,44 @@ class C1ActiveClient:
         sent_count = len(orders_payload)
         details_txt = f"1C ga {sent_count} ta buyurtma jo'natildi. "
 
+        pushed_ids = []
+        failed_ids = []
         if res.get("success"):
-            # 1C muvaffaqiyatli qabul qildi, is_exported_to_1c ni 1 ga o'tkazish
-            pushed_ids = [o["id"] for o in orders]
-            placeholders = ",".join(["?"] * len(pushed_ids))
-            cursor.execute(f"UPDATE orders SET is_exported_to_1c = 1 WHERE id IN ({placeholders})", pushed_ids)
-            details_txt += f"Buyurtmalar holati yangilandi (IDlar: {pushed_ids})."
+            sent_ids = [o["id"] for o in orders]
+            resp_data = res.get("data") if isinstance(res.get("data"), dict) else {}
+            processed = resp_data.get("processed_orders")
+            if isinstance(processed, list):
+                # 1C har bir buyurtma bo'yicha natija qaytardi: faqat qabul qilinganlarini belgilaymiz
+                accepted = {}
+                for p in processed:
+                    if not isinstance(p, dict):
+                        continue
+                    p_id = p.get("erp_order_id", p.get("id"))
+                    p_status = str(p.get("status") or "accepted").lower()
+                    try:
+                        p_id = int(p_id)
+                    except (TypeError, ValueError):
+                        continue
+                    if p_status in ("accepted", "saved_draft", "ok", "success", "created", "updated"):
+                        accepted[p_id] = str(p.get("c1_doc_number") or "")
+                for o_id in sent_ids:
+                    if o_id in accepted:
+                        cursor.execute(
+                            "UPDATE orders SET is_exported_to_1c = 1, c1_doc_number = ? WHERE id = ?",
+                            (accepted[o_id], o_id)
+                        )
+                        pushed_ids.append(o_id)
+                    else:
+                        failed_ids.append(o_id)
+            else:
+                # Eski formatdagi javob (processed_orders yo'q): HTTP 2xx bo'lsa hammasi qabul qilingan deb hisoblanadi
+                placeholders = ",".join(["?"] * len(sent_ids))
+                cursor.execute(f"UPDATE orders SET is_exported_to_1c = 1 WHERE id IN ({placeholders})", sent_ids)
+                pushed_ids = sent_ids
+            details_txt += f"1C qabul qildi: {len(pushed_ids)} ta (IDlar: {pushed_ids})."
+            if failed_ids:
+                status_txt = "Qisman muvaffaqiyatli"
+                details_txt += f" 1C qabul qilmadi, keyingi sinxronlashda qayta yuboriladi: {failed_ids}."
         else:
             details_txt += f"Xatolik yuz berdi: {res.get('error')}"
 
@@ -927,7 +982,8 @@ class C1ActiveClient:
         conn.commit()
         conn.close()
 
-        res["orders_pushed"] = sent_count if res.get("success") else 0
+        res["orders_pushed"] = len(pushed_ids)
+        res["orders_failed"] = failed_ids
         return res
 
     @staticmethod

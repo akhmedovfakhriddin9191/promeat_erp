@@ -1,5 +1,8 @@
 import sqlite3
 import os
+import hmac
+import hashlib
+import secrets
 from typing import List, Dict, Any, Optional
 
 DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "erp.db")
@@ -264,6 +267,8 @@ def init_db():
         cursor.execute("ALTER TABLE orders ADD COLUMN receiver_name TEXT DEFAULT ''")
     if "receiver_phone" not in o_cols:
         cursor.execute("ALTER TABLE orders ADD COLUMN receiver_phone TEXT DEFAULT ''")
+    if "c1_doc_number" not in o_cols:
+        cursor.execute("ALTER TABLE orders ADD COLUMN c1_doc_number TEXT DEFAULT ''")
 
     # 4. customers: contact_person, latitude, longitude, visit_order
     cursor.execute("PRAGMA table_info(customers)")
@@ -326,12 +331,14 @@ def init_db():
         ("c1_username", "promeat_sync"),
         ("c1_password", "sync_pass_123"),
         ("c1_auth_type", "basic"),
-        ("c1_enabled", "1"),
+        ("c1_enabled", "0"),
         ("c1_auto_sync_interval", "60"),
         ("c1_endpoint_stock", "/stock"),
         ("c1_endpoint_debts", "/debts"),
         ("c1_endpoint_orders", "/orders"),
         ("c1_endpoint_ping", "/ping"),
+        ("c1_webhook_token", secrets.token_urlsafe(32)),
+        ("auth_secret", secrets.token_hex(32)),
         ("telegram_bot_token", "8991205092:AAGGrNpPYD-Kpf54xlxXGdavcwcxO0Y56OU"),
         ("telegram_chat_id", ""),
         ("telegram_enabled", "1")
@@ -346,6 +353,19 @@ def init_db():
                        ("sobirov.e", hash_password("sobirov123"), "Собиров Элбек (Haydovchi / Ekspeditor)", "driver", "read_write", "+998 90 123-45-67"))
     else:
         cursor.execute("UPDATE users SET phone = '+998 90 123-45-67' WHERE username = 'sobirov.e' AND (phone = '' OR phone IS NULL)")
+
+    # Yangi (bo'sh) bazada demo yo'nalishlar, ombor va tovarlar hali yo'q (ular seed_data.py da yaratiladi).
+    # Quyidagi demo yangilanishlar ularga FOREIGN KEY orqali bog'langani uchun faqat ular mavjud bo'lsa bajariladi.
+    cursor.execute("SELECT COUNT(*) FROM routes WHERE id IN (1, 2, 3)")
+    routes_ready = cursor.fetchone()[0] == 3
+    cursor.execute("SELECT COUNT(*) FROM warehouses WHERE id = 1")
+    warehouse_ready = cursor.fetchone()[0] == 1
+    cursor.execute("SELECT COUNT(*) FROM products WHERE id IN (1, 6, 10)")
+    products_ready = cursor.fetchone()[0] == 3
+    if not (routes_ready and warehouse_ready and products_ready):
+        conn.commit()
+        conn.close()
+        return
 
     # Mavjud yo'nalishlar nomlarini tozalash, rang va haydovchi biriktirish
     cursor.execute("""
@@ -875,6 +895,46 @@ def set_setting(key: str, value: str) -> bool:
     conn.close()
     return True
 
+# ----------------- Sessiya tokenlari (HMAC imzo bilan) -----------------
+def _get_or_create_setting_secret(key: str, factory) -> str:
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    row = cursor.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    if row and row[0]:
+        conn.close()
+        return row[0]
+    value = factory()
+    cursor.execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = ?", (key, value, value))
+    conn.commit()
+    conn.close()
+    return value
+
+def get_auth_secret() -> str:
+    return _get_or_create_setting_secret("auth_secret", lambda: secrets.token_hex(32))
+
+def get_c1_webhook_token() -> str:
+    return _get_or_create_setting_secret("c1_webhook_token", lambda: secrets.token_urlsafe(32))
+
+def _sign_token_payload(payload: str) -> str:
+    return hmac.new(get_auth_secret().encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+
+def make_auth_token(user: Dict[str, Any]) -> str:
+    """Foydalanuvchi uchun soxtalashtirib bo'lmaydigan (imzolangan) sessiya tokeni: id:username:permission:imzo"""
+    payload = f"{user['id']}:{user['username']}:{user['permission']}"
+    return f"{payload}:{_sign_token_payload(payload)}"
+
+def verify_auth_token(token: str) -> Optional[int]:
+    """Token imzosi to'g'ri bo'lsa foydalanuvchi ID sini qaytaradi, aks holda None."""
+    if not token or token.count(":") < 3:
+        return None
+    payload, _, signature = token.rpartition(":")
+    if not hmac.compare_digest(_sign_token_payload(payload), signature):
+        return None
+    try:
+        return int(payload.split(":")[0])
+    except ValueError:
+        return None
+
 def get_c1_settings() -> dict:
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -886,7 +946,7 @@ def get_c1_settings() -> dict:
         "c1_username": "promeat_sync",
         "c1_password": "sync_pass_123",
         "c1_auth_type": "basic",
-        "c1_enabled": "1",
+        "c1_enabled": "0",
         "c1_auto_sync_interval": "60",
         "c1_endpoint_stock": "/stock",
         "c1_endpoint_debts": "/debts",

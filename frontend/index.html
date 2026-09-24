@@ -636,7 +636,7 @@
                         </div>
                         <div>
                             <label style="font-size: 11.5px; color: var(--erp-text-muted); display: block; margin-bottom: 4px;">1C Parol:</label>
-                            <input type="password" id="c1-cfg-pass" class="form-control" placeholder="••••••••" style="width: 100%; font-size: 12px; background: #0c0e14; color: #e2e8f0; border: 1px solid #2d3748; padding: 7px 10px; border-radius: 4px;">
+                            <input type="password" id="c1-cfg-pass" class="form-control" placeholder="•••••••• (o'zgartirmaslik uchun bo'sh qoldiring)" style="width: 100%; font-size: 12px; background: #0c0e14; color: #e2e8f0; border: 1px solid #2d3748; padding: 7px 10px; border-radius: 4px;">
                         </div>
                         <div style="display: flex; flex-direction: column; justify-content: flex-end;">
                             <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 6px;">
@@ -650,6 +650,12 @@
                             </button>
                         </div>
                     </form>
+
+                    <!-- 1C Webhook API kaliti (Passive rejim uchun) -->
+                    <div id="c1-webhook-key-box" style="display: none; font-size: 12px; color: var(--erp-text-muted); background: #12141c; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--erp-border-subtle); margin-bottom: 16px;">
+                        🔑 1C Webhook API kaliti (<code style="color:#38bdf8;">X-API-Key</code> sarlavhasida yuboriladi):
+                        <input type="text" id="c1-cfg-webhook-token" readonly onclick="this.select()" style="width: 100%; margin-top: 6px; font-family: monospace; font-size: 12px; background: #0c0e14; color: #e2e8f0; border: 1px solid #2d3748; padding: 7px 10px; border-radius: 4px;">
+                    </div>
 
                     <!-- Alohida Tezkor Harakatlar Tugmalari (Quick Outbound Actions) -->
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
