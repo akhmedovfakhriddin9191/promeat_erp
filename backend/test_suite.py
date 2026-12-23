@@ -416,22 +416,39 @@ class TestC1ActiveClientAndMock(tornado.testing.AsyncHTTPTestCase):
 
     def test_14_auto_sync_status_indicator_and_freshness(self):
         """1C aloqa indikatori va baza yangiligi (freshness) API tekshiruvi"""
-        from server import get_relative_time_uz
         import datetime
+        from unittest import mock
+        from server import get_relative_time_uz
 
-        # get_relative_time_uz funksiyasini turli vaqtlar bilan tekshirish
-        now = datetime.datetime.now()
         self.assertEqual(get_relative_time_uz(None), "Hali sinxronlanmagan")
         self.assertEqual(get_relative_time_uz(""), "Hali sinxronlanmagan")
 
-        t_just_now = now.strftime("%Y-%m-%d %H:%M:%S")
-        self.assertIn("Hozirgina", get_relative_time_uz(t_just_now))
+        def relative_at(now_str, timestamp_str):
+            """server.py soatini now_str vaqtida to'xtatib, nisbiy vaqtni hisoblash"""
+            class FrozenDatetime(datetime.datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    return cls.fromisoformat(now_str)
 
-        t_5m = (now - datetime.timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
-        self.assertEqual(get_relative_time_uz(t_5m), "5 daqiqa oldin")
+            fake_module = mock.Mock(wraps=datetime, datetime=FrozenDatetime)
+            with mock.patch("server.datetime", fake_module):
+                return get_relative_time_uz(timestamp_str)
 
-        t_2h = (now - datetime.timedelta(hours=2)).strftime("%Y-%m-%d %H:%M:%S")
-        self.assertIn("soat oldin", get_relative_time_uz(t_2h))
+        # Natija testning qaysi soatda ishga tushirilganiga bog'liq bo'lmasligi uchun vaqtlar qat'iy berilgan
+        cases = [
+            # (hozirgi vaqt, sinxron vaqti, kutilgan matn)
+            ("2026-09-03 14:00:00", "2026-09-03 14:00:00", "Hozirgina (Ayni damda yangi)"),
+            ("2026-09-03 14:00:00", "2026-09-03 13:55:00", "5 daqiqa oldin"),
+            ("2026-09-03 14:00:00", "2026-09-03 12:00:00", "Bugun 12:00 (2 soat oldin)"),
+            # Yarim tundan keyin: 2 soat oldingi sinxron kechagi kunga to'g'ri keladi
+            ("2026-09-03 00:02:00", "2026-09-02 23:57:00", "5 daqiqa oldin"),
+            ("2026-09-03 01:59:00", "2026-09-02 23:59:00", "Kecha 23:59"),
+            ("2026-09-03 02:00:00", "2026-09-03 00:00:00", "Bugun 00:00 (2 soat oldin)"),
+            ("2026-09-03 14:00:00", "2026-08-31 14:00:00", "3 kun oldin (31.08.2026 14:00)"),
+        ]
+        for now_str, timestamp_str, expected in cases:
+            with self.subTest(now=now_str, timestamp=timestamp_str):
+                self.assertEqual(relative_at(now_str, timestamp_str), expected)
 
         # API endpoint /api/1c/auto-sync/status tekshiruvi
         resp = self.fetch('/api/1c/auto-sync/status', method='GET')
